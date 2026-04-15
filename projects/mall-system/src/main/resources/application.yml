@@ -1,0 +1,4 @@
+spring:
+  application:
+    name: mall-system
+  # TODO: 配置数据源、Redis 等
