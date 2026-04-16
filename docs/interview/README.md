@@ -7,5 +7,6 @@
 | [java-foundation-01-jdk-jre-jvm.md](./foundation/java-foundation-01-jdk-jre-jvm.md) | 模块一：开发环境与工具链 | JDK/JRE/JVM、编译模型、`main` 方法 |
 | [java-foundation-02-primitives-string-syntax.md](./foundation/java-foundation-02-primitives-string-syntax.md) | 模块二：语法基础 | 基本类型、装箱、`String`、Builder/Buffer、`switch` 表达式 |
 | [java-foundation-03-oop.md](./foundation/java-foundation-03-oop.md) | 模块三：面向对象（核心） | 抽象类/接口、重写/重载、equals/hashCode、多态分派、final |
+| [java-foundation-04-exception.md](./foundation/java-foundation-04-exception.md) | 模块五：异常机制 | Error vs Exception、finally、TWR、异常体系设计 |
 
 后续模块（OOP、异常、泛型等）将按相同命名规则追加。
