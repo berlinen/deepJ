@@ -1,0 +1,10 @@
+# 面试笔记索引
+
+本目录存放从 `learning/foundation/TARGET.md` 等学习路径中**提炼的面试问答**，与阶段学习同步更新。
+
+| 文件 | 对应阶段 | 说明 |
+|------|----------|------|
+| [java-foundation-01-jdk-jre-jvm.md](./java-foundation-01-jdk-jre-jvm.md) | 模块一：开发环境与工具链 | JDK/JRE/JVM、编译模型、`main` 方法 |
+| [java-foundation-02-primitives-string-syntax.md](./java-foundation-02-primitives-string-syntax.md) | 模块二：语法基础 | 基本类型、装箱、`String`、Builder/Buffer、`switch` 表达式 |
+
+后续模块（OOP、异常、泛型等）将按相同命名规则追加。
