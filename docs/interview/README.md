@@ -9,5 +9,6 @@
 | [java-foundation-03-oop.md](./foundation/java-foundation-03-oop.md) | 模块三：面向对象（核心） | 抽象类/接口、重写/重载、equals/hashCode、多态分派、final |
 | [java-foundation-04-exception.md](./foundation/java-foundation-04-exception.md) | 模块五：异常机制 | Error vs Exception、finally、TWR、异常体系设计 |
 | [java-foundation-05-generics.md](./foundation/java-foundation-05-generics.md) | 模块六：泛型 | 类型擦除、通配符、PECS、泛型数组限制 |
+| [java-foundation-06-arrays-strings.md](./foundation/java-foundation-06-arrays-strings.md) | 模块四：数组与字符串 | 数组内存布局、Arrays、intern、UTF-8 与 char |
 
 后续模块（OOP、异常、泛型等）将按相同命名规则追加。

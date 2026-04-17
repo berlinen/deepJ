@@ -9,6 +9,71 @@
 3. 重构能力
 4. Maven / Git / Spring 集成
 
+
+适用于 Java 开发，输入缩写后按 **Tab** 键自动生成代码。
+
+## 一、输出打印相关
+
+| 缩写 | 生成代码效果 | 说明 |
+| ---- | ------------ | ---- |
+| `sout` | `System.out.println();` | 标准换行打印 |
+| `souf` | `System.out.printf();` | 格式化输出 |
+| `soutm` | `System.out.println("类名.方法名");` | 打印当前类和方法名 |
+| `soutp` | `System.out.println("参数名 = " + 参数);` | 打印方法参数 |
+| `soutv` | `System.out.println("变量名 = " + 变量);` | 打印最近变量 |
+
+## 二、main 方法与常用结构
+
+| 缩写 | 生成代码效果 | 说明 |
+| ---- | ------------ | ---- |
+| `psvm` | `public static void main(String[] args) {}` | main 方法入口 |
+
+## 三、循环相关
+
+| 缩写 | 生成代码效果 | 说明 |
+| ---- | ------------ | ---- |
+| `fori` | `for (int i = 0; i < ; i++) {}` | 普通 for 循环 |
+| `iter` | `for (元素 : 集合/数组) {}` | 增强 for 循环 |
+| `itar` | `for (int i = 0; i < 数组.length; i++) {}` | 数组下标遍历 |
+
+## 四、条件判断相关
+
+| 缩写 | 生成代码效果 |
+| ---- | ------------ |
+| `ifn` | `if (obj == null) {}` |
+| `inn` | `if (obj != null) {}` |
+
+## 五、异常与 try-catch
+
+| 缩写 | 生成代码效果 |
+| ---- | ------------ |
+| `try` | `try {} catch (Exception e) {}` |
+
+## 六、常量、变量、返回
+
+| 缩写 | 生成代码效果 |
+| ---- | ------------ |
+| `prsf` | `private static final ` |
+| `psf` | `public static final ` |
+| `return` | `return ;` |
+
+## 七、常用语句块
+
+| 缩写 | 生成代码效果 |
+| ---- | ------------ |
+| `switch` | `switch () {}` |
+| `while` | `while () {}` |
+| `do` | `do {} while ();` |
+| `synchronized` | `synchronized () {}` |
+
+---
+
+### 使用方式
+
+1. 在 Java 文件中直接输入缩写
+2. 按下 **Tab** 自动补全
+3. 按 `Ctrl + J` 可查看当前上下文所有可用模板
+
 ---
 
 ## 二、高频快捷键（Mac）
