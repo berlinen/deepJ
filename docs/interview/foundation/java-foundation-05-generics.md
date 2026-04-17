@@ -72,6 +72,21 @@ list.add("ok");
 
 ---
 
+## 4.1 用一段代码把 PECS 说清楚（面试更稳）
+
+你可以用“复制”这个最常见场景来解释：
+
+```java
+static <T> void copyAll(List<? extends T> src, List<? super T> dst) {
+    for (T t : src) dst.add(t);
+}
+```
+
+- `src` 是 Producer：我们从里面**读**元素，所以用 `extends`
+- `dst` 是 Consumer：我们往里面**写**元素，所以用 `super`
+
+---
+
 ## 5. 为什么不能创建泛型数组 `new T[]`？
 
 核心原因（面试一句话）：
