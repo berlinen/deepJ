@@ -5,3 +5,4 @@
 | 文件 | 对应模块 | 说明 |
 |------|----------|------|
 | [java-advanced-01-collections.md](./java-advanced-01-collections.md) | 模块一：集合框架 | HashMap/CHM、List、LRU、TopK、排序与词频 |
+| [java-advanced-02-lambda.md](./java-advanced-02-lambda.md) | 模块二：Lambda 与函数式接口 | Predicate 组合、Pipeline、方法引用、闭包 |
