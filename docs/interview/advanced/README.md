@@ -1,0 +1,7 @@
+# 面试笔记索引 · Java 进阶（阶段二）
+
+本目录对应 `learning/advanced/TARGET.md`（阶段二：Java 进阶）。
+
+| 文件 | 对应模块 | 说明 |
+|------|----------|------|
+| [java-advanced-01-collections.md](./java-advanced-01-collections.md) | 模块一：集合框架 | HashMap/CHM、List、LRU、TopK、排序与词频 |
