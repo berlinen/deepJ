@@ -182,6 +182,8 @@
 - [ ] DCL 单例的 volatile 必要性能清晰解释
 - [ ] 三种生产者消费者实现均可手写
 - [ ] 本地缓存（ReadWriteLock 版）已实现，并发测试通过
+- [ ] Semaphore 连接池（acquire / tryAcquire / release / 可用许可监控）已实现
+- [ ] CountDownLatch 与 CompletableFuture 并行加载 + 合并已实现并可对比
 - [ ] 线程池参数配置合理，有自定义 ThreadFactory 和拒绝策略
 - [ ] CompletableFuture 并行查询已实现
 - [ ] 能用 jstack 识别死锁
@@ -198,7 +200,9 @@ src/main/java/learning/concurrency/
 │   └── DclSingleton.java
 ├── locks/
 │   ├── ProducerConsumer.java
-│   └── LocalCache.java
+│   ├── LocalCache.java
+│   ├── SemaphoreConnectionPool.java
+│   └── ParallelDataLoader.java
 ├── atomic/
 │   └── CounterComparison.java
 ├── pool/

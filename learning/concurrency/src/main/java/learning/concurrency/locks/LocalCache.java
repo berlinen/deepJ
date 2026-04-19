@@ -16,7 +16,9 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
 /**
  * 基于 {@link ReentrantReadWriteLock} 的本地缓存（阶段三 · 模块二），支持 TTL。
  *
- * <p>读操作共享锁；写操作独占锁。过期清理由定时任务触发。</p>
+ * <p>
+ * 读操作共享锁；写操作独占锁。过期清理由定时任务触发。
+ * </p>
  *
  * @param <K> 键类型
  * @param <V> 值类型
@@ -49,12 +51,13 @@ public final class LocalCache<K, V> {
      * @param ttl 存活时间（必须 &gt; 0）
      */
     public LocalCache(Duration ttl) {
-        this(ttl, Clock.systemUTC(), Executors.newSingleThreadScheduledExecutor(r -> new Thread(r, "local-cache-expire")));
+        this(ttl, Clock.systemUTC(),
+                Executors.newSingleThreadScheduledExecutor(r -> new Thread(r, "local-cache-expire")));
     }
 
     /**
-     * @param ttl 存活时间（必须 &gt; 0）
-     * @param clock 时钟（可注入用于测试）
+     * @param ttl       存活时间（必须 &gt; 0）
+     * @param clock     时钟（可注入用于测试）
      * @param scheduler 定时器（由调用方关闭，或 {@link #LocalCache(Duration)} 使用内置单线程调度器）
      */
     public LocalCache(Duration ttl, Clock clock, ScheduledExecutorService scheduler) {
@@ -68,7 +71,7 @@ public final class LocalCache<K, V> {
     }
 
     /**
-     * @param key 键（非空）
+     * @param key   键（非空）
      * @param value 值（可为 null，表示缓存 null）
      */
     public void put(K key, V value) {
@@ -145,5 +148,22 @@ public final class LocalCache<K, V> {
         } finally {
             writeLock.unlock();
         }
+    }
+
+    public static void main(String[] args) throws InterruptedException {
+        // 缓存 3 秒过期
+        LocalCache<String, String> cache = new LocalCache<>(Duration.ofSeconds(3));
+
+        // 存数据
+        cache.put("name", "张三");
+
+        // 读数据（读锁）
+        System.out.println(cache.get("name")); // 张三
+
+        // 等 4 秒，过期
+        Thread.sleep(4000);
+
+        // 没了
+        System.out.println(cache.get("name")); // null
     }
 }
