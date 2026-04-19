@@ -1,0 +1,22 @@
+---
+description: Spring Boot 实战项目 — 分层、事务与 Web 约定
+globs: "projects/**/*.java"
+alwaysApply: false
+---
+
+# Spring Boot（projects/）
+
+## 分层
+
+- **Controller**：参数校验（`@Valid`）、DTO 入参出参，不直接访问 Mapper。
+- **Service**：业务规则与事务边界；**@Transactional** 放在 **服务层** 且范围尽量小。
+- **Repository/Mapper**：持久化与查询，无业务分支。
+
+## Web
+
+- 统一错误码与错误体；敏感接口考虑 **幂等**、**限流**、**审计日志**。
+- 配置与密钥走 **环境变量/配置中心**，禁止硬编码密钥。
+
+## 可测性
+
+- 对时钟、外部客户端抽象接口，便于 **Mockito** 或 `@MockBean` 替换。
