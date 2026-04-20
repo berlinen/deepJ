@@ -10,7 +10,10 @@ import java.util.concurrent.TimeUnit;
 /**
  * 基于 {@link Semaphore} 的简易连接池（阶段三 · 模块二）。
  *
- * <p>约定：池内预先创建 {@code maxSize} 个 {@link Connection}；借出时 {@code acquire} 许可并从队列取出；归还时先入队再释放许可，避免“空队列却被唤醒”的竞态。</p>
+ * <p>
+ * 约定：池内预先创建 {@code maxSize} 个 {@link Connection}；借出时 {@code acquire}
+ * 许可并从队列取出；归还时先入队再释放许可，避免“空队列却被唤醒”的竞态。
+ * </p>
  */
 public final class SemaphoreConnectionPool {
 
@@ -26,8 +29,8 @@ public final class SemaphoreConnectionPool {
             throw new IllegalArgumentException("maxSize must be >= 1");
         }
         this.maxSize = maxSize;
-        this.permits = new Semaphore(maxSize);
-        this.idle = new ArrayBlockingQueue<>(maxSize);
+        this.permits = new Semaphore(maxSize); // 许可证 = 最大连接数
+        this.idle = new ArrayBlockingQueue<>(maxSize); // 队列容量一样
         for (int i = 0; i < maxSize; i++) {
             idle.offer(new Connection(i + 1));
         }
@@ -47,15 +50,15 @@ public final class SemaphoreConnectionPool {
      * @throws InterruptedException 等待被中断
      */
     public Connection acquire() throws InterruptedException {
-        permits.acquire();
-        return idle.take();
+        permits.acquire(); // 1. 先拿许可证（没证就阻塞等）
+        return idle.take(); // 2. 再从队列拿空闲连接
     }
 
     /**
      * 在超时时间内尝试获取连接。
      *
      * @param timeout 超时时间
-     * @param unit 时间单位
+     * @param unit    时间单位
      * @return 连接；超时返回 {@link Optional#empty()}
      * @throws InterruptedException 等待被中断
      */
@@ -105,5 +108,73 @@ public final class SemaphoreConnectionPool {
         public int id() {
             return id;
         }
+    }
+
+    // ==================== MAIN 测试方法 ====================
+    public static void main(String[] args) throws InterruptedException {
+
+        // 创建连接池：最多 2 个连接
+        SemaphoreConnectionPool pool = new SemaphoreConnectionPool(2);
+        System.out.println("连接池初始化完成，最大连接数：" + pool.maxSize());
+        System.out.println("可用连接数：" + pool.availablePermits() + "\n");
+
+        // 线程 1：获取连接
+        Thread t1 = new Thread(() -> {
+            try {
+                SemaphoreConnectionPool.Connection conn = pool.acquire();
+                System.out.println("线程1 获取到连接：" + conn.id());
+                System.out.println("可用连接数：" + pool.availablePermits());
+
+                Thread.sleep(2000); // 模拟使用连接 2 秒
+
+                System.out.println("线程1 归还连接：" + conn.id());
+                pool.release(conn);
+                System.out.println("可用连接数：" + pool.availablePermits() + "\n");
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+
+        // 线程 2：获取连接
+        Thread t2 = new Thread(() -> {
+            try {
+                SemaphoreConnectionPool.Connection conn = pool.acquire();
+                System.out.println("线程2 获取到连接：" + conn.id());
+                System.out.println("可用连接数：" + pool.availablePermits());
+
+                Thread.sleep(2000);
+
+                System.out.println("线程2 归还连接：" + conn.id());
+                pool.release(conn);
+                System.out.println("可用连接数：" + pool.availablePermits() + "\n");
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+
+        // 线程 3：获取连接（会等待，因为只有 2 个连接）
+        Thread t3 = new Thread(() -> {
+            try {
+                System.out.println("线程3 等待连接...");
+                SemaphoreConnectionPool.Connection conn = pool.acquire();
+                System.out.println("线程3 等待后，获取到连接：" + conn.id());
+
+                pool.release(conn);
+                System.out.println("线程3 归还连接");
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+
+        t1.start();
+        t2.start();
+        Thread.sleep(500);
+        t3.start();
+
+        t1.join();
+        t2.join();
+        t3.join();
+
+        System.out.println("\n最终可用连接数：" + pool.availablePermits());
     }
 }
