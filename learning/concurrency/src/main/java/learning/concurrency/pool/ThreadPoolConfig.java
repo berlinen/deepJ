@@ -46,6 +46,9 @@ public final class ThreadPoolConfig {
     public static ScheduledThreadPoolExecutor scheduledPool() {
         ScheduledThreadPoolExecutor pool =
                 new ScheduledThreadPoolExecutor(2, namedThreadFactory("rbac-scheduled"));
+                //当你调用 future.cancel() 取消任务时
+                //true = 直接把任务从队列里删掉
+                // false = 保留在队列，只是标记取消
         pool.setRemoveOnCancelPolicy(true);
         return pool;
     }
