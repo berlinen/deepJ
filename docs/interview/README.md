@@ -12,3 +12,13 @@
 | [java-foundation-06-arrays-strings.md](./foundation/java-foundation-06-arrays-strings.md) | 模块四：数组与字符串 | 数组内存布局、Arrays、intern、UTF-8 与 char |
 
 后续模块（OOP、异常、泛型等）将按相同命名规则追加。
+
+---
+
+## JVM 深度剖析（阶段四）
+
+来源：`learning/jvm/TARGET.md`。
+
+| 索引 | 说明 |
+|------|------|
+| [jvm/README.md](./jvm/README.md) | JVM 内存、GC、类加载、调优与工具 — 面试问答索引 |

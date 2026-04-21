@@ -191,10 +191,16 @@ src/main/java/learning/jvm/
 │   ├── OomDemo.java
 │   └── WeakRefCache.java
 ├── gc/
-│   └── GcTuningDemo.java
+│   ├── GcTuningDemo.java
+│   └── SessionLeakSimulator.java
 ├── classloader/
 │   ├── HotSwapClassLoader.java
 │   └── SpiDemo.java
 └── tools/
-    └── ArthasCheatSheet.md
+    └── CpuBurnDemo.java
+
+src/main/resources/learning/jvm/tools/
+└── ArthasCheatSheet.md                     # jmap/jstack/jstat/Arthas 与收集器对比说明（随 jar 打包）
 ```
+
+Maven 切换入口：`mvn -q exec:java -Dexec.mainClass=<FQCN> -Dexec.args=...`（默认 `exec.mainClass` 为 `learning.jvm.memory.OomDemo`）。
