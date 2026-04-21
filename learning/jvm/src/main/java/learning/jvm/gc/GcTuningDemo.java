@@ -38,13 +38,13 @@ public final class GcTuningDemo {
      * @param args {@code allocate} | {@code leak} | {@code compare} | 缺省打印帮助
      */
     public static void main(String[] args) {
-        printJvmBanner();
+        printJvmBanner(); // 打印 JVM 版本、堆大小
         String mode = args.length > 0 ? args[0] : "help";
         switch (mode) {
-            case "allocate" -> allocationPressure();
-            case "leak" -> sessionLeak();
-            case "compare" -> compareWeakVsStrongCache();
-            default -> printUsage();
+            case "allocate" -> allocationPressure(); // 制造 GC 压力
+            case "leak" -> sessionLeak(); // 模拟内存泄漏
+            case "compare" -> compareWeakVsStrongCache(); // 弱引用 vs 强引用
+            default -> printUsage(); // 打印用法
         }
     }
 
@@ -69,9 +69,10 @@ public final class GcTuningDemo {
     /** 短生命周期分配 + 少量长期引用，便于观察 GC 日志与吞吐。 */
     private static void allocationPressure() {
         long iteration = 0;
-        byte[] anchor = new byte[0];
+        byte[] anchor = new byte[0]; // 保留一个长期引用，避免全部回收
         while (true) {
-            byte[] chunk = new byte[256 * 1024];
+            byte[] chunk = new byte[256 * 1024]; // 每次分配 256KB 数组
+            // 每 1048576 次循环，保留一个数组的强引用（避免被全回收）
             if ((iteration & ((1L << 20) - 1)) == 0) {
                 anchor = chunk;
             }
@@ -87,6 +88,7 @@ public final class GcTuningDemo {
         int i = 0;
         while (true) {
             String id = "session-" + i++;
+            // 往静态 Map 里塞 64KB 字节数组
             SessionLeakSimulator.register(id, new byte[64 * 1024]);
             if (i % 500 == 0) {
                 System.out.println("registered sessions=" + SessionLeakSimulator.sessionCount());
@@ -96,26 +98,30 @@ public final class GcTuningDemo {
 
     /**
      * TARGET：弱引用缓存 vs HashMap。弱侧不保留 key 的强引用；强侧 Map 持有 key，条目不会被回收。
+     * 弱引用 vs 强引用对比
      */
     private static void compareWeakVsStrongCache() {
         final int rounds = 50_000;
-        WeakRefCache<Object, String> weakCache = new WeakRefCache<>();
-        Map<Object, String> strongMap = new HashMap<>();
+        WeakRefCache<Object, String> weakCache = new WeakRefCache<>(); // 弱引用缓存
+        Map<Object, String> strongMap = new HashMap<>(); // 强引用 Map
 
+        // 弱引用缓存：key 是临时 Object，无外部强引用
         for (int i = 0; i < rounds; i++) {
             Object key = new Object();
             weakCache.put(key, "w" + i);
         }
+        // 强引用 Map：key 是临时 Object，但被 Map 强引用
         for (int i = 0; i < rounds; i++) {
             Object key = new Object();
             strongMap.put(key, "s" + i);
         }
-        System.gc();
+        System.gc(); // 手动触发 GC
         try {
-            Thread.sleep(200L);
+            Thread.sleep(200L); // 等 GC 完成
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
+         // 打印 GC 后的大小
         System.out.println("After GC (best-effort): WeakRefCache.size=" + weakCache.size());
         System.out.println("After GC (best-effort): HashMap.size=" + strongMap.size());
         System.out.println(
