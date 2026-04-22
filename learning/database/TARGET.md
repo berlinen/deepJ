@@ -188,12 +188,26 @@ WHERE id = #{id} AND version = #{version} AND stock >= #{quantity}
 
 ```
 src/main/java/learning/database/
-├── mysql/
-│   ├── schema/rbac.sql
-│   ├── index/IndexOptimization.md
-│   └── transaction/MvccDemo.java
+├── mysql/transaction/
+│   ├── MvccDemo.java
+│   └── OptimisticStockUpdater.java            # 乐观锁扣库存 + 重试（模块二任务 3）
 └── redis/
-    ├── cache/PermissionCache.java
+    ├── cache/
+    │   ├── HashCache.java
+    │   ├── InMemoryHashCache.java
+    │   └── PermissionCache.java
     ├── lock/RedissonLockDemo.java
-    └── leaderboard/RankingService.java
+    └── leaderboard/
+        ├── SortedSetCache.java
+        ├── InMemorySortedSetCache.java
+        └── RankingService.java
+
+src/main/resources/learning/database/mysql/
+├── schema/rbac.sql
+├── index/IndexOptimization.md
+└── transaction/
+    ├── mvcc_lab.sql
+    └── gap_lock_deadlock_hint.sql
 ```
+
+说明：SQL 与 Markdown 放在 `resources` 便于随 classpath 读取与版本管理；`rbac.sql` 亦可在 MySQL 客户端直接 `SOURCE`。
