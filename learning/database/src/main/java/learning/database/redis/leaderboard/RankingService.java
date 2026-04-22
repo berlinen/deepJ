@@ -8,8 +8,8 @@ import java.util.Objects;
  */
 public final class RankingService {
 
-    private final SortedSetCache sortedSetCache;
-    private final String rankingKey;
+    private final SortedSetCache sortedSetCache;  // 排行榜缓存（ZSet）
+    private final String rankingKey;  // 排行榜名字（比如 "product:sale:rank"）
 
     public RankingService(SortedSetCache sortedSetCache, String rankingKey) {
         this.sortedSetCache = Objects.requireNonNull(sortedSetCache, "sortedSetCache");
@@ -36,5 +36,27 @@ public final class RankingService {
 
     private static String normalize(String productId) {
         return Objects.requireNonNull(productId, "productId");
+    }
+
+    public static void main(String[] args) {
+        // 1. 创建模拟 Redis 排行榜
+        SortedSetCache cache = new InMemorySortedSetCache();
+
+        // 2. 创建排行榜服务
+        RankingService service = new RankingService(cache, "product:sale:rank");
+
+        // 3. 设置初始销量
+        service.setSales("product1001", 100);
+        service.setSales("product1002", 150);
+        service.setSales("product1003", 80);
+
+        // 4. 卖出去 5 件 → 销量 +5
+        service.incrementSales("product1001", 5);
+
+        // 5. 获取 TOP 2 销量排行榜
+        System.out.println("=== 销量 TOP2 ===");
+        service.topN(2).forEach(m -> {
+            System.out.println("商品：" + m.member() + "，销量：" + m.score());
+        });
     }
 }
