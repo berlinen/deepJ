@@ -1,0 +1,40 @@
+name: Learning CI
+
+on:
+  push:
+    paths:
+      - "learning/**"
+      - ".github/workflows/learning-ci.yml"
+  pull_request:
+    paths:
+      - "learning/**"
+      - ".github/workflows/learning-ci.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: "temurin"
+          cache: maven
+
+      - name: Build & verify (tests + pmd + jacoco)
+        run: cd learning && mvn -q verify
+
+      - name: Upload unit test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: learning-surefire-reports
+          path: learning/*/target/surefire-reports/
+
+      - name: Upload JaCoCo reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: learning-jacoco-reports
+          path: learning/*/target/site/jacoco/
+

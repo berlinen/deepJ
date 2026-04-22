@@ -32,3 +32,13 @@
 | 索引 | 说明 |
 |------|------|
 | [database/README.md](./database/README.md) | MySQL 索引、事务/MVCC、Redis — 面试问答索引 |
+
+---
+
+## 工程化（阶段六）
+
+来源：`learning/engineering/TARGET.md`。
+
+| 索引 | 说明 |
+|------|------|
+| [engineering/README.md](./engineering/README.md) | Maven 多模块、Git 工作流、GitHub Actions — 面试问答索引 |
