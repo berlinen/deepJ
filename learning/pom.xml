@@ -37,10 +37,18 @@
         <jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>
         <pmd.version>3.22.0</pmd.version>
         <p3c.pmd.version>2.1.1</p3c.pmd.version>
+        <spring-boot.version>3.2.5</spring-boot.version>
     </properties>
 
     <dependencyManagement>
         <dependencies>
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-dependencies</artifactId>
+                <version>${spring-boot.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
             <dependency>
                 <groupId>org.junit.jupiter</groupId>
                 <artifactId>junit-jupiter</artifactId>

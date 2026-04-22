@@ -42,3 +42,13 @@
 | 索引 | 说明 |
 |------|------|
 | [engineering/README.md](./engineering/README.md) | Maven 多模块、Git 工作流、GitHub Actions — 面试问答索引 |
+
+---
+
+## Spring 全家桶（阶段七）
+
+来源：`learning/spring/TARGET.md`。
+
+| 索引 | 说明 |
+|------|------|
+| [spring/README.md](./spring/README.md) | IOC、AOP、Boot 自动配置、MVC、Security/JWT、MyBatis-Plus — 面试问答索引 |
