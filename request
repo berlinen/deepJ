@@ -1,0 +1,288 @@
+import { API_BASE_URL } from "@/common/constants";
+import useSecureUserStore from "@/store/useSecureUserStore";
+import { forceWordWrap } from "@/utils/utils";
+import { Toast } from "@ant-design/react-native";
+import axios, { AxiosError, AxiosRequestConfig, AxiosResponse } from "axios";
+import * as Network from "expo-network";
+import * as Speech from "expo-speech";
+import { Logger } from "@/utils/logger";
+
+function escapeForSingleQuotesShell(v: string): string {
+  return v.replace(/'/g, `'\"'\"'`);
+}
+
+function getHeaderEntries(
+  headers: AxiosRequestConfig["headers"],
+): [string, string][] {
+  if (!headers) return [];
+  // AxiosHeaders (has toJSON) or plain object
+  const obj =
+    typeof (headers as any)?.toJSON === "function"
+      ? (headers as any).toJSON()
+      : headers;
+  return Object.entries(obj as Record<string, unknown>)
+    .map(([k, v]) => [k, v == null ? "" : String(v)] as [string, string])
+    .filter(([, v]) => v !== "");
+}
+
+function toCurl(config: AxiosRequestConfig): string {
+  const method = String(config.method || "get").toUpperCase();
+  const url = String(config.url || "");
+  const headerArgs = getHeaderEntries(config.headers).map(
+    ([k, v]) => `-H '${escapeForSingleQuotesShell(`${k}: ${v}`)}'`,
+  );
+
+  let dataArg = "";
+  if (config.data !== undefined) {
+    const body =
+      typeof config.data === "string" ? config.data : JSON.stringify(config.data);
+    dataArg = `--data-raw '${escapeForSingleQuotesShell(body)}'`;
+  }
+
+  return [
+    `curl -X ${method} '${escapeForSingleQuotesShell(url)}'`,
+    ...headerArgs,
+    dataArg,
+  ]
+    .filter(Boolean)
+    .join(" \\\n  ");
+}
+
+// 创建 axios 实例
+const instance = axios.create({
+  // baseURL: API_BASE_URL,
+  timeout: 60000,
+  headers: {
+    "Content-Type": "application/json",
+    token: "",
+  },
+});
+
+// 请求拦截器
+instance.interceptors.request.use(
+  (config) => {
+    const token = useSecureUserStore.getState().token || "";
+    if (config.headers && typeof config.headers.set === "function") {
+      config.headers.set("token", token);
+    } else if (config.headers) {
+      config.headers["token"] = token;
+    } else {
+      // @ts-ignore
+      config.headers = { token };
+    }
+    return config;
+  },
+  (error) =>
+    Promise.reject({
+      code: 1, // 系统型错误
+      error,
+    }),
+);
+
+// 响应拦截器
+instance.interceptors.response.use(
+  (response: AxiosResponse) => {
+    const res = response.data || { thornMessageKey: { errorMessage: true } };
+    const param = JSON.parse(response.config.data || "{}");
+    Logger.http(
+      "response",
+      `${param.p0.serviceName}/${param.p0.methodName}`,
+      res,
+      response.status,
+    );
+    if (res.thornMessageKey && res.thornMessageKey.errorMessage) {
+      // 处理错误信息
+      return Promise.reject({
+        code: 2, // 业务型错误
+        info: res.thornMessageKey.message || "请求失败",
+        curl: toCurl(response.config),
+      });
+    }
+    return response.data;
+  },
+  async (error: AxiosError) => {
+    // 统一错误处理
+    Logger.error("Request", `请求失败: ${error.message}`, error);
+
+    // 网络错误处理
+    const networkError = await handleNetworkError(error);
+    if (networkError) {
+      return Promise.reject(networkError);
+    }
+
+    return Promise.reject({
+      code: 1, // 系统型错误
+      info: error,
+      curl: error.config ? toCurl(error.config) : undefined,
+    });
+  },
+);
+export interface RequestParams {
+  [key: string]: any;
+}
+interface RequestConfig extends AxiosRequestConfig {
+  url: string;
+  method: "post";
+  data: {
+    servicename: string;
+    p0: {
+      appName: string;
+      serviceName: string;
+      methodName: string;
+      params: RequestParams;
+    };
+  };
+}
+export interface CatchError {
+  code: 1 | 2 | 3;
+  info: string;
+  error?: Error;
+  /** 便于复现问题的 curl（仅用于调试） */
+  curl?: string;
+}
+
+/**
+ * 处理网络错误
+ * @param error AxiosError
+ * @returns CatchError | null 如果是网络错误则返回错误对象，否则返回null
+ */
+const handleNetworkError = async (
+  error: AxiosError,
+): Promise<CatchError | null> => {
+  // 检查网络连接状态
+  const networkState = await Network.getNetworkStateAsync();
+
+  // 无网络连接
+  if (!networkState.isConnected) {
+    return {
+      code: 3, // 网络错误
+      info: "网络连接不可用，请检查网络设置",
+    };
+  }
+
+  // 请求超时
+  if (error.code === "ECONNABORTED" || error.message?.includes("timeout")) {
+    return {
+      code: 3,
+      info: "请求超时，请稍后重试",
+    };
+  }
+
+  // DNS 解析失败 / 无法连接到服务器
+  if (
+    error.code === "ENOTFOUND" ||
+    error.code === "ECONNREFUSED" ||
+    error.code === "ERR_NETWORK" ||
+    error.message?.includes("Network Error")
+  ) {
+    return {
+      code: 3,
+      info: "无法连接到服务器，请检查网络或稍后重试",
+    };
+  }
+
+  // HTTP 状态码错误处理
+  if (error.response) {
+    const status = error.response.status;
+    switch (status) {
+      case 401:
+        return {
+          code: 3,
+          info: "登录已过期，请重新登录",
+        };
+      case 403:
+        return {
+          code: 3,
+          info: "没有权限访问该资源",
+        };
+      case 404:
+        return {
+          code: 3,
+          info: "请求的资源不存在",
+        };
+      case 500:
+      case 502:
+      case 503:
+      case 504:
+        return {
+          code: 3,
+          info: "服务器繁忙，请稍后重试",
+        };
+      default:
+        return {
+          code: 3,
+          info: `网络请求失败 (${status})`,
+        };
+    }
+  }
+
+  return null;
+};
+
+export const request = (
+  serviceName: string,
+  methodName: string,
+  params = {} as RequestParams,
+  toast: boolean,
+  speak: boolean = false,
+) => {
+  const config: RequestConfig = {
+    url: API_BASE_URL + "/thornGwt.vue",
+    method: "post",
+    data: {
+      servicename: "executeCustom",
+      p0: {
+        appName: "tms7-service",
+        serviceName: serviceName,
+        methodName: methodName,
+        params,
+      },
+    },
+  };
+  Logger.http(
+    "request",
+    `${serviceName}/${methodName}`,
+    params,
+  );
+  const res = instance.request(config);
+  if (toast) {
+    res.catch((err: CatchError) => {
+      Toast.removeAll();
+      if (err.code === 2 || err.code === 3) {
+        const errStr = `${err.info}`.replace(/^\[(.*)\]$/g, "$1");
+        const curlText =
+          err.curl && err.curl.trim()
+            ? `\n\n[CURL]\n${err.curl}`
+            : "";
+        if (speak) {
+          try {
+            Speech.stop();
+          } catch (e) {
+            Logger.warn("Speech", "停止语音播放失败", e);
+          }
+          Speech.speak(errStr.replace(/(\d)/g, " $1"), {
+            language: "zh-CN",
+            pitch: 1,
+            rate: 1,
+          });
+        }
+        Toast.show({
+          content: forceWordWrap(errStr, 24, 14, 1.85) + curlText,
+          position: "top",
+          duration: 5,
+          styles: {
+            container: {
+              margin: 12,
+            },
+            content: {
+              fontSize: 14,
+            },
+          },
+        });
+      }
+    });
+  }
+  return res;
+};
+
+export default instance;
