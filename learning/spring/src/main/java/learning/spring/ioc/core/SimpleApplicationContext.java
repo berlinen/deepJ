@@ -33,9 +33,11 @@ import java.util.*;
  * </ul>
  */
 public final class SimpleApplicationContext {
-
+    // 按名字存 Bean
     private final Map<String, Object> beansByName = new HashMap<>();
+    // 按类型存 Bean
     private final Map<Class<?>, Object> beansByType = new HashMap<>();
+    // 所有的 Bean 增强器（AOP 用）
     private final List<BeanPostProcessor> postProcessors = new ArrayList<>();
 
     /**
