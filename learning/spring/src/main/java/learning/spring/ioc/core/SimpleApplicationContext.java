@@ -13,14 +13,15 @@ import java.net.URL;
 import java.util.*;
 
 /**
- * 手写简版 IOC 容器（对齐 {@code learning/spring/TARGET.md} 模块一任务 1）。
+ * 手写简版 IOC 容器（对齐 {@code learning/spring/TARGET.md} 模块一任务 1 / 任务 3）。
  *
  * <p>能力范围（教学最小闭环）：</p>
  *
  * <ul>
  *   <li>扫描指定包下的 {@link Component}</li>
- *   <li>无参构造实例化并缓存</li>
+ *   <li>无参构造实例化、单例缓存</li>
  *   <li>{@link Autowired} 字段注入（按类型）</li>
+ *   <li>单例 <strong>字段循环依赖</strong>：通过「创建中 + 提前暴露」打破环（类比其他框架的三级缓存动机）</li>
  *   <li>支持 {@link #getBean(String)} 与 {@link #getBean(Class)}</li>
  *   <li>支持注册 {@link BeanPostProcessor}（初始化后增强/返回代理）</li>
  * </ul>
@@ -29,71 +30,57 @@ import java.util.*;
  *
  * <ul>
  *   <li>仅支持 classpath 为文件系统目录的扫描（适合本仓库学习代码）；不处理嵌套 jar。</li>
- *   <li>仅支持单例；不实现 Spring 的三级缓存与生命周期回调。</li>
+ *   <li>不实现真实 Spring 的完整三级缓存/生命周期回调/构造器循环依赖等。</li>
  * </ul>
  */
 public final class SimpleApplicationContext {
-    // 按名字存 Bean
-    private final Map<String, Object> beansByName = new HashMap<>();
-    // 按类型存 Bean
-    private final Map<Class<?>, Object> beansByType = new HashMap<>();
-    // 所有的 Bean 增强器（AOP 用）
+
+    /** 组件名 → 类 */
+    private final Map<String, Class<?>> componentTypes = new LinkedHashMap<>();
+
+    /** 一级：成品单例（属性已注入、已跑过 BPP） */
+    private final Map<String, Object> singletonObjects = new HashMap<>();
+
+    /** 二级：提前暴露的「未完全初始化」单例，用于解决字段循环依赖 */
+    private final Map<String, Object> earlySingletonObjects = new HashMap<>();
+
+    private final Set<String> singletonsCurrentlyInCreation = new HashSet<>();
+
     private final List<BeanPostProcessor> postProcessors = new ArrayList<>();
 
     /**
-     * 创建容器并扫描指定 basePackage。
+     * 创建容器：扫描包并<strong>全量预创建</strong>已注册的 @Component 单例（先注册后实例化，便于教学/断点；每个 Bean
+     * 的实例化与注入路径仍是「按需 getSingleton」，从而支持字段循环依赖）。
      *
-     * @param basePackage 扫描根包（如 {@code learning.spring.ioc.fixtures}）
+     * @param basePackage 扫描根包
      */
     public SimpleApplicationContext(String basePackage) {
         Objects.requireNonNull(basePackage, "basePackage");
-        scanAndInstantiate(basePackage);
-        injectAutowiredFields();
+        registerComponents(basePackage);
+        for (String beanName : new ArrayList<>(componentTypes.keySet())) {
+            doGetBean(beanName);
+        }
     }
 
     /**
-     * 注册后置处理器（仅用于测试/扩展；真实 Spring 会在扫描阶段把 BPP 也当作 bean）。
-     *
-     * @param processor 后置处理器
+     * 注册 BeanPostProcessor，并对<strong>已创建</strong>的成品 Bean 再跑一遍后处理（教学版，便于在测试中追加代理）。
      */
     public void addPostProcessor(BeanPostProcessor processor) {
         postProcessors.add(Objects.requireNonNull(processor, "processor"));
-        // 教学版：运行时注册 post processor 后，立即对现有 bean 应用一次增强。
         applyPostProcessors();
     }
 
-    /**
-     * 根据 beanName 取 Bean。
-     *
-     * @param name bean 名
-     * @return bean 实例
-     */
     public Object getBean(String name) {
         Objects.requireNonNull(name, "name");
-        Object bean = beansByName.get(name);
-        if (bean == null) {
-            throw new NoSuchElementException("No bean named '" + name + "'");
-        }
-        return bean;
+        return doGetBean(name);
     }
 
-    /**
-     * 根据类型取 Bean（支持实现类/接口：按 assignable 匹配）。
-     *
-     * @param type bean 类型
-     * @return bean 实例
-     * @param <T> 类型
-     */
     @SuppressWarnings("unchecked")
     public <T> T getBean(Class<T> type) {
         Objects.requireNonNull(type, "type");
-        Object exact = beansByType.get(type);
-        if (exact != null) {
-            return (T) exact;
-        }
         List<Object> candidates = new ArrayList<>();
-        for (Object bean : beansByName.values()) {
-            if (type.isAssignableFrom(bean.getClass())) {
+        for (Object bean : singletonObjects.values()) {
+            if (type.isAssignableFrom(proxyAgreedClass(bean))) {
                 candidates.add(bean);
             }
         }
@@ -106,52 +93,150 @@ public final class SimpleApplicationContext {
         return (T) candidates.get(0);
     }
 
-    private void scanAndInstantiate(String basePackage) {
-        for (Class<?> clazz : scanClasses(basePackage)) {
-            Component component = clazz.getAnnotation(Component.class);
-            if (component == null) {
-                continue;
+    private Object doGetBean(String name) {
+        Object finished = singletonObjects.get(name);
+        if (finished != null) {
+            return finished;
+        }
+        Class<?> type = componentTypes.get(name);
+        if (type == null) {
+            throw new NoSuchElementException("No bean named '" + name + "'");
+        }
+        return getSingleton(name, type);
+    }
+
+    /**
+     * 单例获取：在属性注入前把裸实例放入 earlySingletonObjects，使嵌套 getBean 能拿到“半成品”并打断循环。
+     */
+    private Object getSingleton(String beanName, Class<?> type) {
+        Object early = earlySingletonObjects.get(beanName);
+        if (early != null) {
+            return early;
+        }
+        if (singletonsCurrentlyInCreation.contains(beanName)) {
+            if (earlySingletonObjects.containsKey(beanName)) {
+                return earlySingletonObjects.get(beanName);
             }
-            String beanName = deriveBeanName(clazz, component.value());
-            Object bean = newInstance(clazz);
-            if (beansByName.containsKey(beanName)) {
-                throw new IllegalStateException("Duplicate bean name '" + beanName + "' for " + clazz.getName());
-            }
-            beansByName.put(beanName, bean);
-            beansByType.put(clazz, bean);
+            throw new IllegalStateException("Circular construction not supported (constructor cycle?): " + beanName);
+        }
+        singletonsCurrentlyInCreation.add(beanName);
+        try {
+            Object raw = newInstance(type);
+            earlySingletonObjects.put(beanName, raw);
+            injectFields(raw, beanName);
+            Object afterBpp = applyPostProcessorsForBean(raw, beanName);
+            earlySingletonObjects.remove(beanName);
+            singletonObjects.put(beanName, afterBpp);
+            return afterBpp;
+        } finally {
+            singletonsCurrentlyInCreation.remove(beanName);
         }
     }
 
-    private void injectAutowiredFields() {
-        for (Object bean : beansByName.values()) {
-            for (Field field : bean.getClass().getDeclaredFields()) {
-                if (!field.isAnnotationPresent(Autowired.class)) {
-                    continue;
-                }
-                Object dependency = getBean(field.getType());
-                setField(bean, field, dependency);
+    private void registerComponents(String basePackage) {
+        for (Class<?> clazz : scanClasses(basePackage)) {
+            Component comp = clazz.getAnnotation(Component.class);
+            if (comp == null) {
+                continue;
+            }
+            String beanName = deriveBeanName(clazz, comp.value());
+            if (componentTypes.containsKey(beanName)) {
+                throw new IllegalStateException("Duplicate bean name '" + beanName + "' for " + clazz.getName());
+            }
+            componentTypes.put(beanName, clazz);
+        }
+    }
+
+    private void injectFields(Object bean, String forBeanName) {
+        for (Field field : bean.getClass().getDeclaredFields()) {
+            if (!field.isAnnotationPresent(Autowired.class)) {
+                continue;
+            }
+            field.setAccessible(true);
+            Object dependency;
+            if (isSelfAutowired(field, bean, forBeanName)) {
+                dependency = doGetBean(forBeanName);
+            } else {
+                Class<?> depType = field.getType();
+                String depName = findUniqueBeanNameForType(depType, field, forBeanName);
+                dependency = doGetBean(depName);
+            }
+            setField(bean, field, dependency);
+        }
+    }
+
+    private String findUniqueBeanNameForType(Class<?> depType, Field field, String requestingName) {
+        List<String> names = new ArrayList<>();
+        for (Map.Entry<String, Class<?>> e : componentTypes.entrySet()) {
+            if (e.getKey().equals(requestingName)) {
+                continue;
+            }
+            if (depType.isAssignableFrom(e.getValue())) {
+                names.add(e.getKey());
             }
         }
+        if (names.isEmpty()) {
+            throw new IllegalStateException("No @Component for type " + depType.getName() + " required by " + requestingName
+                    + "." + field.getName());
+        }
+        if (names.size() > 1) {
+            throw new IllegalStateException("Multiple @Component for type " + depType.getName() + " required by " + requestingName
+                    + "." + field.getName() + " candidates " + names);
+        }
+        return names.get(0);
+    }
+
+    private static boolean isSelfAutowired(Field field, Object bean, String forBeanName) {
+        if (!field.getType().isAssignableFrom(bean.getClass())) {
+            return false;
+        }
+        String expected = findBeanNameForType(bean.getClass());
+        return expected != null && expected.equals(forBeanName);
+    }
+
+    private static String findBeanNameForType(Class<?> type) {
+        if (!type.isAnnotationPresent(Component.class)) {
+            return null;
+        }
+        Component c = type.getAnnotation(Component.class);
+        return deriveBeanName(type, c.value());
+    }
+
+    private Object applyPostProcessorsForBean(Object bean, String beanName) {
+        Object current = bean;
+        for (BeanPostProcessor pp : postProcessors) {
+            current = Objects.requireNonNull(
+                    pp.postProcessAfterInitialization(current, beanName), "post processor returned null");
+        }
+        return current;
     }
 
     private void applyPostProcessors() {
-        if (postProcessors.isEmpty()) {
+        if (postProcessors.isEmpty() || singletonObjects.isEmpty()) {
             return;
         }
-        for (Map.Entry<String, Object> entry : List.copyOf(beansByName.entrySet())) {
+        for (Map.Entry<String, Object> entry : List.copyOf(singletonObjects.entrySet())) {
             String name = entry.getKey();
-            Object bean = entry.getValue();
-            Object current = bean;
-            for (BeanPostProcessor pp : postProcessors) {
-                current = Objects.requireNonNull(pp.postProcessAfterInitialization(current, name), "post processor returned null");
-            }
-            if (current != bean) {
-                beansByName.put(name, current);
-                // 同时更新「原类型」与「代理类型」映射，便于按接口/实现类取回。
-                beansByType.put(bean.getClass(), current);
-                beansByType.put(current.getClass(), current);
+            Object original = entry.getValue();
+            Object after = applyPostProcessorsForBean(original, name);
+            if (after != original) {
+                singletonObjects.put(name, after);
             }
         }
+    }
+
+    private static Class<?> proxyAgreedClass(Object bean) {
+        if (bean == null) {
+            return Object.class;
+        }
+        if (isJdkProxy(bean)) {
+            return bean.getClass().getInterfaces().length == 0 ? bean.getClass() : bean.getClass().getInterfaces()[0];
+        }
+        return bean.getClass();
+    }
+
+    private static boolean isJdkProxy(Object bean) {
+        return java.lang.reflect.Proxy.isProxyClass(bean.getClass());
     }
 
     private static String deriveBeanName(Class<?> clazz, String explicitName) {
@@ -197,7 +282,6 @@ public final class SimpleApplicationContext {
                     continue;
                 }
                 if ("jar".equals(url.getProtocol())) {
-                    // 可读 jar，但本仓库学习代码主要跑在 classes 目录，避免引入复杂度。
                     JarURLConnection ignored = (JarURLConnection) url.openConnection();
                     throw new UnsupportedOperationException("Jar scanning is not supported in this learning container: " + ignored.getJarFileURL());
                 }
@@ -237,4 +321,3 @@ public final class SimpleApplicationContext {
         }
     }
 }
-

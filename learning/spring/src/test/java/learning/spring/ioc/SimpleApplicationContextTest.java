@@ -1,6 +1,8 @@
 package learning.spring.ioc;
 
 import learning.spring.ioc.bpp.LogBeanPostProcessor;
+import learning.spring.ioc.cyclic.CircularA;
+import learning.spring.ioc.cyclic.CircularB;
 import learning.spring.ioc.core.SimpleApplicationContext;
 import learning.spring.ioc.fixtures.GreetingService;
 import learning.spring.ioc.fixtures.UserService;
@@ -11,6 +13,7 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SimpleApplicationContextTest {
@@ -42,6 +45,17 @@ class SimpleApplicationContextTest {
         String out = buf.toString(StandardCharsets.UTF_8);
         assertTrue(out.contains("method=greet"));
         assertTrue(out.contains("result=hi bob"));
+    }
+
+    @Test
+    void resolves_field_circular_dependency_by_early_singleton_exposure() {
+        SimpleApplicationContext ctx = new SimpleApplicationContext("learning.spring.ioc.cyclic");
+        CircularA a = ctx.getBean(CircularA.class);
+        CircularB b = ctx.getBean(CircularB.class);
+        assertNotNull(a.getCircularB());
+        assertNotNull(b.getCircularA());
+        assertEquals("from B -> A", a.viaB());
+        assertEquals("A", b.getCircularA().name());
     }
 }
 
