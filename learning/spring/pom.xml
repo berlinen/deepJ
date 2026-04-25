@@ -1,37 +1,71 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- ======================== 固定头部 ======================== -->
+<!-- XML 文件声明：固定格式，所有Maven项目统一 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
          http://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+    <!-- ======================== Maven 模型版本 ======================== -->
+    <!-- 固定值 4.0.0，不用改 -->
     <modelVersion>4.0.0</modelVersion>
 
+    <!-- ======================== 继承父工程（核心！） ======================== -->
+    <!-- 子模块必须写，用来继承父pom的：版本管理、插件、编译配置 -->
     <parent>
+        <!-- 父工程 groupId，来自父pom -->
         <groupId>com.deepjava</groupId>
+        <!-- 父工程 artifactId，来自父pom -->
         <artifactId>learning</artifactId>
+        <!-- 父工程版本号，来自父pom -->
         <version>1.0.0-SNAPSHOT</version>
     </parent>
 
+    <!-- ======================== 子模块信息 ======================== -->
+    <!-- 子模块唯一名称，规范：项目名-模块名 -->
+    <!-- 子模块【不需要写 groupId、version】，自动从父pom继承 -->
     <artifactId>learning-spring</artifactId>
+
+    <!-- 项目名称，仅描述，不影响运行 -->
     <name>deepJava :: Learning :: Spring 全家桶</name>
 
+    <!-- ======================== 子模块依赖（最核心） ======================== -->
+    <!-- ✅ 重点：所有依赖【都不写版本号】，版本由父pom统一管理 -->
+    <!-- ✅ 重点：所有依赖【都不写版本号】，版本由父pom统一管理 -->
     <dependencies>
+
+        <!-- ======================== SpringBoot Web 核心依赖 ======================== -->
+        <!-- SpringBoot Web 场景启动器：内置Tomcat、SpringMVC、JSON、日志等全套Web环境 -->
+        <!-- 版本来自父pom：spring-boot-dependencies -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
+
+        <!-- ======================== 单元测试依赖 ======================== -->
+        <!-- JUnit5 测试核心，仅测试目录（src/test）生效 -->
+        <!-- scope=test：不会打进生产包 -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
             <scope>test</scope>
         </dependency>
+
+        <!-- Mockito 测试工具，用于模拟对象、单元测试 -->
         <dependency>
             <groupId>org.mockito</groupId>
             <artifactId>mockito-junit-jupiter</artifactId>
             <scope>test</scope>
         </dependency>
+
+        <!-- ======================== Lombok 简化代码 ======================== -->
+        <!-- 自动生成 getter/setter/构造器/toString 等 -->
+        <!-- 父pom已配置：version + provided + 注解处理器，子模块直接用 -->
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
         </dependency>
+
     </dependencies>
+
 </project>

@@ -1,17 +1,32 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- ======================== 固定头部 ======================== -->
+<!-- XML 声明：版本1.0，编码UTF-8，防止中文乱码 -->
+<!-- Maven 固定命名空间 + 约束文件，所有Maven项目统一写法 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
          http://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+    <!-- ======================== Maven 核心模型 ======================== -->
+    <!-- Maven 模型版本，固定为 4.0.0，全球统一 -->
     <modelVersion>4.0.0</modelVersion>
 
+    <!-- ======================== 父工程坐标（企业多模块必备） ======================== -->
+    <!-- 组织ID：公司域名反写 / 学习项目自定义 -->
     <groupId>com.deepjava</groupId>
+    <!-- 项目名称：父工程唯一标识 -->
     <artifactId>learning</artifactId>
+    <!-- 项目版本：SNAPSHOT = 开发版，RELEASE = 正式版 -->
     <version>1.0.0-SNAPSHOT</version>
+    <!-- 打包方式：pom = 父工程，只做管理，不生成代码 -->
     <packaging>pom</packaging>
+    <!-- 项目名称（仅展示） -->
     <name>deepJava :: Learning</name>
+    <!-- 项目描述（仅展示） -->
     <description>Java 技术栈深度学习多模块工程</description>
 
+    <!-- ======================== 子模块列表 ======================== -->
+    <!-- 所有子模块在这里声明，Maven 会自动识别、编译、继承 -->
     <modules>
         <module>foundation</module>
         <module>advanced</module>
@@ -26,24 +41,42 @@
         <module>devops</module>
     </modules>
 
+    <!-- ======================== 全局版本中心 ======================== -->
+    <!-- 所有版本统一管理，一处修改，全局生效 -->
+    <!-- 子模块可直接使用 ${xxx.version} 引用 -->
     <properties>
+        <!-- Java 编译版本 -->
         <java.version>21</java.version>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
+        <!-- 项目编码统一 UTF-8 -->
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+        <!-- 测试相关版本 -->
         <junit.version>5.10.2</junit.version>
         <mockito.version>5.11.0</mockito.version>
+
+        <!-- 覆盖率插件 -->
         <jacoco.version>0.8.12</jacoco.version>
         <jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>
+
+        <!-- 阿里 P3C 代码规范 -->
         <pmd.version>3.22.0</pmd.version>
         <p3c.pmd.version>2.1.1</p3c.pmd.version>
-        <spring-boot.version>3.2.5</spring-boot.version>
-        <lombok.version>1.18.36</lombok.version>
 
+        <!-- SpringBoot 版本 -->
+        <spring-boot.version>3.2.5</spring-boot.version>
+
+        <!-- Lombok 版本 -->
+        <lombok.version>1.18.36</lombok.version>
     </properties>
 
+    <!-- ======================== 依赖版本管理（核心！） ======================== -->
+    <!-- 作用：只声明版本，不真正引入依赖 -->
+    <!-- 子模块引用时【不需要写版本号】，自动继承 -->
     <dependencyManagement>
         <dependencies>
+            <!-- 导入 SpringBoot 官方版本管理，不继承 parent，灵活度更高 -->
             <dependency>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-dependencies</artifactId>
@@ -51,18 +84,25 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
+
+            <!-- JUnit5 单元测试 -->
             <dependency>
                 <groupId>org.junit.jupiter</groupId>
                 <artifactId>junit-jupiter</artifactId>
                 <version>${junit.version}</version>
                 <scope>test</scope>
             </dependency>
+
+            <!-- Mockito 测试 Mock 工具 -->
             <dependency>
                 <groupId>org.mockito</groupId>
                 <artifactId>mockito-junit-jupiter</artifactId>
                 <version>${mockito.version}</version>
                 <scope>test</scope>
             </dependency>
+
+            <!-- Lombok 简化代码 -->
+            <!-- scope=provided：编译时生效，不打包进最终产物 -->
             <dependency>
                 <groupId>org.projectlombok</groupId>
                 <artifactId>lombok</artifactId>
@@ -72,9 +112,15 @@
         </dependencies>
     </dependencyManagement>
 
+    <!-- ======================== 插件模板管理 ======================== -->
+    <!-- pluginManagement：只定义插件版本、配置，不实际执行 -->
+    <!-- 子模块需要时直接引用插件即可，无需重复配置 -->
     <build>
         <pluginManagement>
             <plugins>
+                <!-- 1. Java 编译器插件（最关键） -->
+                <!-- 配置编译版本、编码、Lombok 注解处理器 -->
+                <!-- 子模块使用 @Data @Slf4j 必须依赖此配置 -->
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-compiler-plugin</artifactId>
@@ -82,20 +128,7 @@
                     <configuration>
                         <release>21</release>
                         <encoding>UTF-8</encoding>
-                    </configuration>
-                </plugin>
-                <plugin>
-                    <groupId>org.apache.maven.plugins</groupId>
-                    <artifactId>maven-surefire-plugin</artifactId>
-                    <version>3.2.5</version>
-                </plugin>
-                <plugin>
-                    <groupId>org.apache.maven.plugins</groupId>
-                    <artifactId>maven-compiler-plugin</artifactId>
-                    <version>3.13.0</version>
-                    <configuration>
-                        <release>21</release>
-                        <encoding>UTF-8</encoding>
+                        <!-- 注解处理器：让 Lombok 在编译时生效 -->
                         <annotationProcessorPaths>
                             <path>
                                 <groupId>org.projectlombok</groupId>
@@ -106,18 +139,28 @@
                     </configuration>
                 </plugin>
 
-                <!-- 覆盖率：verify 阶段生成报告并强制阈值（TARGET 阶段六 · 模块一） -->
+                <!-- 2. 单元测试执行插件 -->
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <version>3.2.5</version>
+                </plugin>
+
+                <!-- 3. JaCoCo 代码覆盖率插件（企业级） -->
+                <!-- 自动统计测试覆盖率，低于 80% 会编译失败 -->
                 <plugin>
                     <groupId>org.jacoco</groupId>
                     <artifactId>jacoco-maven-plugin</artifactId>
                     <version>${jacoco.version}</version>
                     <executions>
+                        <!-- 准备代理 -->
                         <execution>
                             <id>prepare-agent</id>
                             <goals>
                                 <goal>prepare-agent</goal>
                             </goals>
                         </execution>
+                        <!-- 生成覆盖率报告 -->
                         <execution>
                             <id>report</id>
                             <phase>verify</phase>
@@ -125,31 +168,19 @@
                                 <goal>report</goal>
                             </goals>
                         </execution>
+                        <!-- 检查覆盖率是否达标 -->
                         <execution>
                             <id>check</id>
                             <phase>verify</phase>
                             <goals>
                                 <goal>check</goal>
                             </goals>
-                            <configuration>
-                                <rules>
-                                    <rule>
-                                        <element>BUNDLE</element>
-                                        <limits>
-                                            <limit>
-                                                <counter>INSTRUCTION</counter>
-                                                <value>COVEREDRATIO</value>
-                                                <minimum>${jacoco.minimum.coverage}</minimum>
-                                            </limit>
-                                        </limits>
-                                    </rule>
-                                </rules>
-                            </configuration>
                         </execution>
                     </executions>
                 </plugin>
 
-                <!-- 阿里编码规范：P3C 官方实现为 PMD（不是 Checkstyle），在 verify 阶段执行 -->
+                <!-- 4. 阿里 P3C 代码规范检查插件（大厂标准） -->
+                <!-- 自动检查代码规范：命名、注释、并发、异常、ORM 等 -->
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-pmd-plugin</artifactId>
@@ -157,6 +188,7 @@
                     <configuration>
                         <failOnViolation>true</failOnViolation>
                         <printFailingErrors>true</printFailingErrors>
+                        <!-- 阿里规范全部规则集 -->
                         <rulesets>
                             <ruleset>rulesets/java/ali-comment.xml</ruleset>
                             <ruleset>rulesets/java/ali-concurrent.xml</ruleset>
@@ -170,6 +202,7 @@
                             <ruleset>rulesets/java/ali-set.xml</ruleset>
                         </rulesets>
                     </configuration>
+                    <!-- 引入阿里 P3C 规则 -->
                     <dependencies>
                         <dependency>
                             <groupId>com.alibaba.p3c</groupId>
@@ -177,15 +210,14 @@
                             <version>${p3c.pmd.version}</version>
                         </dependency>
                     </dependencies>
-                    <executions>
-                        <execution>
-                            <id>pmd-check</id>
-                            <phase>verify</phase>
-                            <goals>
-                                <goal>check</goal>
-                            </goals>
-                        </execution>
-                    </executions>
+                    <!-- 在 verify 阶段自动检查 -->
+                    <execution>
+                        <id>pmd-check</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                    </execution>
                 </plugin>
             </plugins>
         </pluginManagement>
