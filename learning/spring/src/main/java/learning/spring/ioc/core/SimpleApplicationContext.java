@@ -2,6 +2,11 @@ package learning.spring.ioc.core;
 
 import learning.spring.ioc.annotation.Autowired;
 import learning.spring.ioc.annotation.Component;
+import learning.spring.ioc.annotation.Conditional;
+import learning.spring.ioc.annotation.ConditionalOnProperty;
+import learning.spring.ioc.annotation.EnableFeature;
+import learning.spring.ioc.condition.Condition;
+import learning.spring.ioc.env.Environment;
 
 import java.io.File;
 import java.io.IOException;
@@ -24,6 +29,7 @@ import java.util.*;
  *   <li>单例 <strong>字段循环依赖</strong>：通过「创建中 + 提前暴露」打破环（类比其他框架的三级缓存动机）</li>
  *   <li>支持 {@link #getBean(String)} 与 {@link #getBean(Class)}</li>
  *   <li>支持注册 {@link BeanPostProcessor}（初始化后增强/返回代理）</li>
+ *   <li>条件注册：{@link ConditionalOnProperty}、{@link Conditional}、{@link EnableFeature}（教学版）</li>
  * </ul>
  *
  * <p>约束：</p>
@@ -34,6 +40,8 @@ import java.util.*;
  * </ul>
  */
 public final class SimpleApplicationContext {
+
+    private final Environment environment;
 
     /** 组件名 → 类 */
     private final Map<String, Class<?>> componentTypes = new LinkedHashMap<>();
@@ -52,10 +60,31 @@ public final class SimpleApplicationContext {
      * 创建容器：扫描包并<strong>全量预创建</strong>已注册的 @Component 单例（先注册后实例化，便于教学/断点；每个 Bean
      * 的实例化与注入路径仍是「按需 getSingleton」，从而支持字段循环依赖）。
      *
+     * <p>环境：尝试从 classpath 加载 {@code application.properties}（不存在则等价于空配置）。</p>
+     *
      * @param basePackage 扫描根包
      */
     public SimpleApplicationContext(String basePackage) {
+        this(basePackage, Environment.fromClasspath("application.properties"));
+    }
+
+    /**
+     * 使用给定 {@link Properties} 构造环境（测试与演示常用）。
+     *
+     * @param basePackage 扫描根包
+     * @param properties  配置项；可为 {@code null} 表示空环境
+     */
+    public SimpleApplicationContext(String basePackage, Properties properties) {
+        this(basePackage, new Environment(properties));
+    }
+
+    /**
+     * @param basePackage 扫描根包
+     * @param environment 条件注解与 {@link Condition} 的判断来源
+     */
+    public SimpleApplicationContext(String basePackage, Environment environment) {
         Objects.requireNonNull(basePackage, "basePackage");
+        this.environment = Objects.requireNonNull(environment, "environment");
         registerComponents(basePackage);
         for (String beanName : new ArrayList<>(componentTypes.keySet())) {
             doGetBean(beanName);
@@ -134,16 +163,91 @@ public final class SimpleApplicationContext {
     }
 
     private void registerComponents(String basePackage) {
-        for (Class<?> clazz : scanClasses(basePackage)) {
-            Component comp = clazz.getAnnotation(Component.class);
-            if (comp == null) {
-                continue;
+        List<Class<?>> scanned = scanClasses(basePackage);
+        for (Class<?> clazz : scanned) {
+            tryRegisterComponent(clazz);
+        }
+        expandEnableFeatureImports();
+    }
+
+    /**
+     * 对已注册的宿主 Bean 处理 {@link EnableFeature}：条件成立时导入更多 {@link Component}（可链式触发多轮）。
+     */
+    private void expandEnableFeatureImports() {
+        boolean changed = true;
+        while (changed) {
+            changed = false;
+            for (Class<?> host : new LinkedHashSet<>(componentTypes.values())) {
+                EnableFeature ef = host.getAnnotation(EnableFeature.class);
+                if (ef == null) {
+                    continue;
+                }
+                if (!newCondition(ef.condition()).matches(environment)) {
+                    continue;
+                }
+                for (Class<?> imported : ef.value()) {
+                    if (tryRegisterComponent(imported)) {
+                        changed = true;
+                    }
+                }
             }
-            String beanName = deriveBeanName(clazz, comp.value());
-            if (componentTypes.containsKey(beanName)) {
-                throw new IllegalStateException("Duplicate bean name '" + beanName + "' for " + clazz.getName());
+        }
+    }
+
+    /**
+     * @return {@code true} 表示新注册了一个组件定义
+     */
+    private boolean tryRegisterComponent(Class<?> clazz) {
+        if (!clazz.isAnnotationPresent(Component.class)) {
+            return false;
+        }
+        if (!matchesConditionalOnProperty(clazz)) {
+            return false;
+        }
+        if (!matchesConditional(clazz)) {
+            return false;
+        }
+        Component comp = clazz.getAnnotation(Component.class);
+        String beanName = deriveBeanName(clazz, comp.value());
+        if (componentTypes.containsKey(beanName)) {
+            if (componentTypes.get(beanName) == clazz) {
+                return false;
             }
-            componentTypes.put(beanName, clazz);
+            throw new IllegalStateException("Duplicate bean name '" + beanName + "' for " + clazz.getName());
+        }
+        componentTypes.put(beanName, clazz);
+        return true;
+    }
+
+    private boolean matchesConditionalOnProperty(Class<?> clazz) {
+        ConditionalOnProperty ann = clazz.getAnnotation(ConditionalOnProperty.class);
+        if (ann == null) {
+            return true;
+        }
+        String key = ann.name();
+        String expected = ann.havingValue();
+        String actual = environment.getProperty(key);
+        if (actual == null) {
+            return ann.matchIfMissing();
+        }
+        return expected.equals(actual.trim());
+    }
+
+    private boolean matchesConditional(Class<?> clazz) {
+        Conditional c = clazz.getAnnotation(Conditional.class);
+        if (c == null) {
+            return true;
+        }
+        return newCondition(c.value()).matches(environment);
+    }
+
+    private static Condition newCondition(Class<? extends Condition> type) {
+        try {
+            Constructor<? extends Condition> ctor = type.getDeclaredConstructor();
+            ctor.setAccessible(true);
+            return ctor.newInstance();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Condition must declare a no-arg constructor: " + type.getName(), e);
         }
     }
 
