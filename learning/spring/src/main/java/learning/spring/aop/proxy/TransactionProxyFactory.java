@@ -8,7 +8,8 @@ import java.util.Objects;
  */
 public final class TransactionProxyFactory {
 
-    private TransactionProxyFactory() {}
+    private TransactionProxyFactory() {
+    }
 
     /**
      * 为实现了 {@code iface} 的 {@code target} 创建代理实例。
@@ -23,17 +24,25 @@ public final class TransactionProxyFactory {
         Objects.requireNonNull(iface, "iface");
         Objects.requireNonNull(target, "target");
         Objects.requireNonNull(journal, "journal");
+        // 判断接口是否是接口
         if (!iface.isInterface()) {
             throw new IllegalArgumentException("iface must be an interface: " + iface.getName());
         }
+        // 判断目标对象是否实现了接口
         if (!iface.isInstance(target)) {
             throw new IllegalArgumentException("target must implement " + iface.getName());
         }
-        ClassLoader loader = iface.getClassLoader() != null ? iface.getClassLoader() : target.getClass().getClassLoader();
+        // 获取类加载器
+        ClassLoader loader = iface.getClassLoader() != null ? iface.getClassLoader()
+                : target.getClass().getClassLoader();
+        // 创建代理对象
         return iface.cast(
                 Proxy.newProxyInstance(
+                        // 类加载器
                         loader,
-                        new Class<?>[] {iface},
+                        // 创建代理对象的接口
+                        new Class<?>[] { iface },
+                        // 事务操作工具
                         new TransactionInvocationHandler(target, journal)));
     }
 }
