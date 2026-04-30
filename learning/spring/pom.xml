@@ -42,6 +42,13 @@
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
 
+        <!-- ======================== Spring AOP 依赖 ======================== -->
+        <!-- 提供 @Aspect / @Around 与代理织入能力 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-aop</artifactId>
+        </dependency>
+
         <!-- ======================== 单元测试依赖 ======================== -->
         <!-- JUnit5 测试核心，仅测试目录（src/test）生效 -->
         <!-- scope=test：不会打进生产包 -->
