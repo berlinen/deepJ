@@ -1,5 +1,6 @@
 /Users/duandian/www/personal/deepJava/learning/spring/src/test/java/learning/spring/aop/aspect/ApiCacheAspectTest.java
 /Users/duandian/www/personal/deepJava/learning/spring/src/test/java/learning/spring/aop/aspect/OperationLogAspectTest.java
+/Users/duandian/www/personal/deepJava/learning/spring/src/test/java/learning/spring/aop/aspect/RateLimitAspectTest.java
 /Users/duandian/www/personal/deepJava/learning/spring/src/test/java/learning/spring/aop/proxy/OrderService.java
 /Users/duandian/www/personal/deepJava/learning/spring/src/test/java/learning/spring/aop/proxy/OrderServiceImpl.java
 /Users/duandian/www/personal/deepJava/learning/spring/src/test/java/learning/spring/aop/proxy/TransactionProxyTest.java
