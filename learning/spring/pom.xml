@@ -65,6 +65,23 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- ======================== 事务教学集成测试（H2 + JDBC） ======================== -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
         <!-- ======================== Lombok 简化代码 ======================== -->
         <!-- 自动生成 getter/setter/构造器/toString 等 -->
         <!-- 父pom已配置：version + provided + 注解处理器，子模块直接用 -->
