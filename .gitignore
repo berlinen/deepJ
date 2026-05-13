@@ -1,4 +1,7 @@
-/target/
+# Maven build output
+target/
+**/target/
+
 /classes/
 /log/
 /logs/

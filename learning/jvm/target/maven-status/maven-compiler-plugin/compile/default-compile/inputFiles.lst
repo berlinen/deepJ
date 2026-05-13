@@ -1,8 +1,0 @@
-/Users/duandian/www/personal/deepJava/learning/jvm/src/main/java/learning/jvm/classloader/HotSwapClassLoader.java
-/Users/duandian/www/personal/deepJava/learning/jvm/src/main/java/learning/jvm/classloader/SpiDemo.java
-/Users/duandian/www/personal/deepJava/learning/jvm/src/main/java/learning/jvm/gc/GcTuningDemo.java
-/Users/duandian/www/personal/deepJava/learning/jvm/src/main/java/learning/jvm/gc/ObjectAgeDemo.java
-/Users/duandian/www/personal/deepJava/learning/jvm/src/main/java/learning/jvm/gc/SessionLeakSimulator.java
-/Users/duandian/www/personal/deepJava/learning/jvm/src/main/java/learning/jvm/memory/OomDemo.java
-/Users/duandian/www/personal/deepJava/learning/jvm/src/main/java/learning/jvm/memory/WeakRefCache.java
-/Users/duandian/www/personal/deepJava/learning/jvm/src/main/java/learning/jvm/tools/CpuBurnDemo.java

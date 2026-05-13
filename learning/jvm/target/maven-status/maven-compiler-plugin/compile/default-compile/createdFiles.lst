@@ -1,9 +1,0 @@
-learning/jvm/classloader/HotSwapClassLoader.class
-learning/jvm/gc/SessionLeakSimulator$Session.class
-learning/jvm/gc/ObjectAgeDemo.class
-learning/jvm/classloader/SpiDemo.class
-learning/jvm/tools/CpuBurnDemo.class
-learning/jvm/gc/GcTuningDemo.class
-learning/jvm/memory/WeakRefCache.class
-learning/jvm/memory/OomDemo.class
-learning/jvm/gc/SessionLeakSimulator.class

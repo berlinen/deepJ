@@ -1,4 +1,0 @@
-spring:
-  application:
-    name: sec-kill
-  # TODO: 配置数据源、Redis 等

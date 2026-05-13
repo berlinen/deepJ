@@ -1,4 +1,0 @@
--------------------------------------------------------------------------------
-Test set: learning.spring.aop.aspect.OperationLogAspectTest
--------------------------------------------------------------------------------
-Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.048 s -- in learning.spring.aop.aspect.OperationLogAspectTest
