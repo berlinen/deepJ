@@ -18,14 +18,14 @@ public class LogRecordAspect {
         this.logRecorder = logRecorder;
     }
 
-    @Around("@annotation(com.custom.log.annotation.LogRecord)")
+    @Around("@annotation(learning.spring.log.annotation.LogRecord)")
     public Object around(ProceedingJoinPoint joinPoint) throws Throwable {
         MethodSignature signature = (MethodSignature) joinPoint.getSignature();
         Method method = signature.getMethod();
         LogRecord logRecord = method.getAnnotation(learning.spring.log.annotation.LogRecord.class);
 
         long start = System.currentTimeMillis();
-        Object result;
+        Object result = null;
         try {
             result = joinPoint.proceed();
         } finally {
