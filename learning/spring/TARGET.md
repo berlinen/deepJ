@@ -293,13 +293,20 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
 ## 完成标准（自测 Checklist）
 
-- [ ] 能手写简版 IOC 容器（扫描 + 注入 + getBean）
+- [x] 能手写简版 IOC 容器（扫描 + 注入 + getBean）
 - [ ] 能解释 Bean 生命周期，画出时序图
-- [ ] AOP 切面已实现：操作日志、限流、缓存
-- [ ] JWT 认证授权体系完整运行，接口权限可控
-- [ ] RBAC 系统 RESTful API 完成，统一响应 + 全局异常处理
+- [x] AOP 切面已实现：操作日志、限流、缓存
+- [ ] JWT 认证授权体系完整运行，接口权限可控（`learning/spring` 已完成最小闭环，RBAC 数据库动态权限待接入）
+- [ ] RBAC 系统 RESTful API 完成，统一响应 + 全局异常处理（`learning/spring` 已完成 MVC 示例，RBAC 项目待接入）
 - [ ] MyBatis-Plus CRUD 操作全部实现，分页查询正常
 - [ ] 能不看资料回答本阶段所有面试题
+
+### 进度记录
+
+- 2026-05-20：完成模块五 Security/JWT 最小闭环。
+  - 代码：`learning/spring/src/main/java/learning/spring/security/**`
+  - 测试：`learning/spring/src/test/java/learning/spring/security/**`
+  - 笔记：`docs/notes/spring/2026-05-20-security-jwt-learning.md`
 
 ---
 
