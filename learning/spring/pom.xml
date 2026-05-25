@@ -56,6 +56,13 @@
             <artifactId>spring-boot-starter-aop</artifactId>
         </dependency>
 
+        <!-- ======================== Spring Security 认证授权依赖 ======================== -->
+        <!-- 模块五：JWT 登录、过滤器认证、方法级权限学习 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+
         <!-- ======================== 单元测试依赖 ======================== -->
         <!-- JUnit5 测试核心，仅测试目录（src/test）生效 -->
         <!-- scope=test：不会打进生产包 -->

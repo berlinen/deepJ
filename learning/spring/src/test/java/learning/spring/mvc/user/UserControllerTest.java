@@ -10,6 +10,7 @@ import learning.spring.mvc.common.GlobalExceptionHandler;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ContextConfiguration;
@@ -19,6 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * 模块四：Spring MVC 统一响应、分页、参数校验、全局异常处理。
  */
 @WebMvcTest(UserController.class)
+@AutoConfigureMockMvc(addFilters = false)
 @ContextConfiguration(classes = {UserController.class, GlobalExceptionHandler.class})
 class UserControllerTest {
 
