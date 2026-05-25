@@ -46,7 +46,8 @@ class AuthControllerSecurityIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.username").value("admin"))
-                .andExpect(jsonPath("$.data.authorities[0]").value("USER_READ"));
+                .andExpect(jsonPath("$.data.authorities[?(@=='ROLE_ADMIN')]").exists())
+                .andExpect(jsonPath("$.data.authorities[?(@=='USER_READ')]").exists());
     }
 
     @Test

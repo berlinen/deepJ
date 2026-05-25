@@ -96,6 +96,14 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- ======================== MyBatis-Plus ORM 增强 ======================== -->
+        <!-- 模块六：BaseMapper、LambdaQueryWrapper、分页、逻辑删除、自动填充 -->
+        <!-- 版本来自父pom：dependencyManagement -->
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+        </dependency>
+
         <!-- ======================== Lombok 简化代码 ======================== -->
         <!-- 自动生成 getter/setter/构造器/toString 等 -->
         <!-- 父pom已配置：version + provided + 注解处理器，子模块直接用 -->

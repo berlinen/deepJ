@@ -298,7 +298,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 - [x] AOP 切面已实现：操作日志、限流、缓存
 - [ ] JWT 认证授权体系完整运行，接口权限可控（`learning/spring` 已完成最小闭环，RBAC 数据库动态权限待接入）
 - [ ] RBAC 系统 RESTful API 完成，统一响应 + 全局异常处理（`learning/spring` 已完成 MVC 示例，RBAC 项目待接入）
-- [ ] MyBatis-Plus CRUD 操作全部实现，分页查询正常
+- [x] MyBatis-Plus CRUD 操作全部实现，分页查询正常
 - [ ] 能不看资料回答本阶段所有面试题
 
 ### 进度记录
@@ -307,6 +307,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
   - 代码：`learning/spring/src/main/java/learning/spring/security/**`
   - 测试：`learning/spring/src/test/java/learning/spring/security/**`
   - 笔记：`docs/notes/spring/2026-05-20-security-jwt-learning.md`
+
+- 2026-05-25：完成模块六 MyBatis-Plus 全部实战任务。
+  - 代码：`learning/spring/src/main/java/learning/spring/mybatis/**`
+    - `entity/BaseEntity.java`：审计字段 + 乐观锁 + 逻辑删除
+    - `entity/SysUser.java`：用户实体，继承 BaseEntity
+    - `mapper/SysUserMapper.java`：BaseMapper 通用 CRUD
+    - `service/SysUserService.java` + `SysUserServiceImpl.java`：ServiceImpl + LambdaQueryWrapper
+    - `handler/AuditingMetaObjectHandler.java`：insert/update 审计字段自动填充
+    - `interceptor/SlowSqlInterceptor.java`：慢 SQL 监控拦截器
+    - `config/MybatisPlusConfig.java`：分页插件 + 乐观锁插件
+  - 测试：`learning/spring/src/test/java/learning/spring/mybatis/MybatisPlusLearningTest.java`（16 项测试全部通过）
+  - 覆盖：BaseMapper CRUD、LambdaQueryWrapper、分页查询、逻辑删除、乐观锁版本递增、自动填充、慢 SQL 拦截器
+  - 说明：`AuthControllerSecurityIntegrationTest` 5 项错误为模块五预存在问题（JwtTokenService 构造器），非模块六引入
 
 ---
 

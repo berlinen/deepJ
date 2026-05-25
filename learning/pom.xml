@@ -68,7 +68,10 @@
         <spring-boot.version>3.2.5</spring-boot.version>
 
         <!-- Lombok 版本 -->
-        <lombok.version>1.18.36</lombok.version>
+        <lombok.version>1.18.46</lombok.version>
+
+        <!-- MyBatis-Plus 版本（Spring Boot 3.x 兼容） -->
+        <mybatis-plus.version>3.5.7</mybatis-plus.version>
     </properties>
 
     <!-- ======================== 依赖版本管理（核心！） ======================== -->
@@ -101,6 +104,13 @@
                 <scope>test</scope>
             </dependency>
 
+            <!-- MyBatis-Plus Spring Boot 3 Starter -->
+            <dependency>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+                <version>${mybatis-plus.version}</version>
+            </dependency>
+
             <!-- Lombok 简化代码 -->
             <!-- scope=provided：编译时生效，不打包进最终产物 -->
             <dependency>
@@ -128,6 +138,8 @@
                     <configuration>
                         <release>21</release>
                         <encoding>UTF-8</encoding>
+                        <!-- 保留方法参数名，Spring 6.1+ 构造器注入必须 -->
+                        <parameters>true</parameters>
                         <!-- 注解处理器：让 Lombok 在编译时生效 -->
                         <annotationProcessorPaths>
                             <path>

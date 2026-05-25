@@ -15,6 +15,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -34,6 +35,7 @@ public class JwtTokenService {
     private final Duration accessTokenTtl;
     private final Duration refreshTokenTtl;
 
+    @Autowired
     public JwtTokenService(ObjectMapper objectMapper) {
         this(
                 objectMapper,
