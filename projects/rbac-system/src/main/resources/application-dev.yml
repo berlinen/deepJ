@@ -1,0 +1,25 @@
+# 开发环境配置（H2 内存数据库，无需安装 MySQL）
+spring:
+  datasource:
+    url: jdbc:h2:mem:rbac_dev;DB_CLOSE_DELAY=-1;MODE=MySQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/schema.sql
+      data-locations: classpath:db/data.sql
+
+# 开发环境打印 SQL
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+logging:
+  level:
+    com.deepjava.rbacsystem: DEBUG

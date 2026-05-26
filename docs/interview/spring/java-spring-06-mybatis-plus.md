@@ -2,6 +2,15 @@
 
 来源：`learning/spring/TARGET.md` 模块六。
 
+> **RBAC 项目关联**：整个 RBAC 项目的数据层就是 MP 的落地。
+> - `BaseMapper<SysUser>` 等继承 → 单表 CRUD 零 SQL（面试题 1）
+> - `LambdaQueryWrapper<SysUser>.eq(SysUser::getUsername, "admin")` → 类型安全查询
+> - `@TableLogic` + `isDeleted` 字段 → 逻辑删除（面试题 4）
+> - `@Version` + `OptimisticLockerInnerInterceptor` → 乐观锁（面试题 5）
+> - `MetaObjectHandler` + `@TableField(fill)` → 审计字段自动填充（面试题 6）
+> - `PaginationInnerInterceptor(DbType.H2)` → 分页
+> - `UserMapper.selectRoleCodesByUserId` → @Select 多表联查
+
 ---
 
 ## 1. MyBatis 和 MyBatis-Plus 的区别？
@@ -20,11 +29,12 @@
 | 自动填充 | 无 | `MetaObjectHandler` |
 | 代码生成 | 无 | Generator 自动生成 Entity/Mapper/Service |
 
-**项目结合：** RBAC 系统中用户、角色、权限三张单表用 MP 的 `BaseMapper` + `LambdaQueryWrapper`；用户-角色多表关联查询用 XML 写 `<select>`。
+**项目结合：** RBAC 系统中用户、角色、权限三张单表用 MP 的 `BaseMapper` + `LambdaQueryWrapper`；用户-角色多表关联查询用 `@Select` 写在 `UserMapper` 中。
 
 **追问预案：**
 - MP 的 `ServiceImpl.saveBatch()` 默认每 1000 条 `flushStatements()`，为什么？→ MyBatis 的 `BATCH` 执行器攒 SQL 到一定量后一次性发给数据库，减少网络往返。
 - `LambdaQueryWrapper` 相比 `QueryWrapper`？→ 用方法引用（`SysUser::getUsername`）代替字符串，编译期发现字段名错误。
+- **项目代码对照**：看 `RbacInfrastructureIntegrationTest.insertAndSelect()` → 验证 `userMapper.insert(user)` 后 `user.getId()` 被回填
 
 ---
 
@@ -135,3 +145,19 @@
 - `setFieldValByName`：无条件覆盖（慎用）。
 - 审计字段（`createdBy`/`updatedBy`）从 `SecurityContextHolder` 取当前登录人；无登录态时回退为 `"system"`。
 - **不要在 `updateFill` 里碰 `version` 字段**：它由 `OptimisticLockerInnerInterceptor` 管理，手动设置会冲突。
+
+> **项目代码对照**：
+> - `BaseEntity.java`：看 `@TableField(fill=FieldFill.INSERT)` 和 `@Version`、`@TableLogic` 注解
+> - `AuditingMetaObjectHandler.java`：看 `strictInsertFill` / `strictUpdateFill` 的实际调用
+> - `MybatisPlusConfig.java`：看插件注册顺序（分页 → 乐观锁）
+> - `RbacInfrastructureIntegrationTest.logicalDelete()`：看 deleteById 后 selectById 返回 null 的验证
+
+---
+
+## 7. 追问方向
+
+- **MP 的 SQL 注入防护**：所有 BaseMapper 方法用 `#{}` 预编译，安全。但手写 `@Select` 时自己负责
+- **MP 与 JPA 的对比**：JPA 更面向对象（实体关系映射），MP 更面向 SQL（灵活可控）。企业选型看团队偏好
+- **MP 的代码生成器**：AutoGenerator 可一键生成 Entity/Mapper/Service/Controller，但生产代码不建议直接用模板，应按业务定制
+- **MP 的 TenantLineInnerInterceptor**：多租户 SQL 自动追加 `WHERE tenant_id=X`，SaaS 项目必用
+- **MP 3.5.x 新特性**：`MybatisPlusInterceptor` 替代旧版 `PaginationInterceptor`，插件体系更统一

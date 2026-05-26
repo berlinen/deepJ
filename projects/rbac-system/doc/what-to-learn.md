@@ -1,0 +1,160 @@
+# 我要学什么 — RBAC 项目学习清单
+
+> 当前进度：模块一 & 模块二已完成。本文档按"必须掌握 → 面试加分 → 后续扩展"三个层次，列出你需要掌握的每一个知识点。
+
+---
+
+## 一、已落地的知识点（模块一 & 二，必须掌握）
+
+### 1. Spring Boot 项目启动流程
+
+| 学什么 | 怎么理解 | 对应代码 | 怎么验证掌握 |
+|--------|----------|----------|--------------|
+| `@SpringBootApplication` 是三个注解的组合 | = `@Configuration` + `@ComponentScan` + `@EnableAutoConfiguration` | `RbacSystemApplication.java` | 能说出这三个注解各自的作用 |
+| Spring Boot 多环境配置 | `application.yml` + `application-dev.yml`，通过 `spring.profiles.active` 切换 | `src/main/resources/application*.yml` | 能解释 dev 用 H2、prod 用 MySQL 为什么要分开配置 |
+| Maven 依赖管理 | `<parent>` 继承 Spring Boot BOM，不用手动指定版本号 | `pom.xml` | 能解释为什么不写 version 也能引入依赖 |
+
+### 2. RBAC 数据模型设计
+
+| 学什么 | 怎么理解 | 对应代码 | 怎么验证掌握 |
+|--------|----------|----------|--------------|
+| 用户-角色-权限 三层模型 | 用户 → 角色 → 权限，通过两张关联表实现多对多 | `schema.sql` 5 张表 | 能画出 5 张表的 ER 图并解释为什么需要关联表 |
+| 唯一索引防重复分配 | `(user_id, role_id)` 联合唯一索引 | `schema.sql` | 能说出如果没有唯一索引会发生什么 |
+| 索引策略 | `idx_status_deleted(status, is_deleted)` 覆盖索引 | `schema.sql` | 能解释什么查询会走这个索引 |
+| 种子数据 | `data.sql` 插入 admin/zhangsan + 角色 + 权限 | `data.sql` | 能说明种子数据的作用和为什么测试依赖它 |
+
+### 3. MyBatis-Plus 核心能力
+
+| 学什么 | 怎么理解 | 对应代码 | 怎么验证掌握 |
+|--------|----------|----------|--------------|
+| **BaseMapper** 继承即有 CRUD | `extends BaseMapper<SysUser>` 自动拥有 insert/delete/update/select | 所有 Mapper 接口 | 能列出 BaseMapper 提供的 5 个常用方法 |
+| **LambdaQueryWrapper** 类型安全查询 | `new LambdaQueryWrapper<SysUser>().eq(SysUser::getUsername, "admin")` | 集成测试中大量使用 | 能解释为什么比 `QueryWrapper` 好（编译期检查字段名） |
+| **@TableLogic 逻辑删除** | deleteById → UPDATE SET is_deleted=1；selectById 自动追加 WHERE is_deleted=0 | `BaseEntity.java` | 能说出改写发生在 SQL 构建期，不是 AOP |
+| **@Version 乐观锁** | UPDATE 时自动追加 WHERE version=?，影响行数为 0 说明冲突 | `BaseEntity.java` + `MybatisPlusConfig.java` | 能解释并发场景下两个人同时更新 version=0 会发生什么 |
+| **MetaObjectHandler 自动填充** | INSERT 时填 createdAt/createdBy，UPDATE 时填 updatedAt/updatedBy | `AuditingMetaObjectHandler.java` | 能解释 strictInsertFill 和 setFieldValByName 的区别 |
+| **@Select 多表联查** | 简单 SQL 用 @Select，复杂 SQL 用 XML | `UserMapper.java` | 能说出 RBAC 链路：用户 → 角色 → 权限需要关联几张表 |
+| **#{} vs ${}** | #{} 预编译安全，${} 字符串替换有注入风险 | `UserMapper.java` | 能说出唯一该用 ${} 的场景（动态表名、排序列名） |
+| **插件注册顺序** | 分页 → 乐观锁 → 其他，顺序不能错 | `MybatisPlusConfig.java` | 能解释为什么分页插件必须最先注册 |
+
+### 4. 统一响应 + 异常处理
+
+| 学什么 | 怎么理解 | 对应代码 | 怎么验证掌握 |
+|--------|----------|----------|--------------|
+| **Result<T> 统一响应体** | 前后端约定：code=200 成功，code!=200 失败，data 放业务数据 | `Result.java` | 能解释为什么不用 HTTP 状态码表达业务错误 |
+| **ErrorCode 枚举管理错误码** | 200/400/401/403/500 + 1000+ 业务自定义 | `ErrorCode.java` | 能说出错误码分段的设计原则 |
+| **BusinessException 业务异常** | 携带 code 字段的可预期异常，与系统异常区分 | `BusinessException.java` | 能说出两种构造器的使用场景 |
+| **@RestControllerAdvice 全局异常** | 拦截所有异常，分级处理 | `GlobalExceptionHandler.java` | 能画出异常处理链：BusinessException → 校验异常 → 403 → 401 → 500 |
+| **业务异常为什么返回 HTTP 200** | 业务异常是可预期的，不是系统错误；前端统一看 code 字段 | `GlobalExceptionHandler.java` | 能在面试中回答这个高频追问 |
+
+### 5. Spring Security 最小配置
+
+| 学什么 | 怎么理解 | 对应代码 | 怎么验证掌握 |
+|--------|----------|----------|--------------|
+| **SecurityFilterChain Bean** | Spring Security 6 不再继承 WebSecurityConfigurerAdapter | `SecurityConfig.java` | 能写出 SecurityFilterChain 的基本配置代码 |
+| **CSRF 为什么禁用** | CSRF 基于 Session+Cookie，JWT 在 Header 中不受影响 | `SecurityConfig.java` | 能解释什么场景该开 CSRF、什么场景该关 |
+| **STATELESS 模式** | 不创建 Session，每个请求必须自带 Token | `SecurityConfig.java` | 能对比 Session 模式和 JWT 模式的区别 |
+| **BCrypt 密码加密** | 自动加盐，每次编码结果不同，抗彩虹表 | `SecurityConfig.java` | 能解释 BCrypt 和 MD5+Salt 的安全性差异 |
+
+### 6. 测试方法
+
+| 学什么 | 怎么理解 | 对应代码 | 怎么验证掌握 |
+|--------|----------|----------|--------------|
+| **集成测试 vs 单元测试** | 集成测试需要 Spring 容器，单元测试不需要 | 两个测试文件 | 能说出两类测试的区别和各自适用场景 |
+| **@Transactional 回滚** | 测试后自动回滚，保证种子数据干净 | `RbacInfrastructureIntegrationTest.java` | 能解释如果不用 @Transactional 会出现什么问题 |
+| **@Nested 分组测试** | JUnit 5 内嵌类，逻辑分组 | `RbacInfrastructureIntegrationTest.java` | 能说明 SeedDataTests / CrudTests / AssociationTests 各验证什么 |
+
+---
+
+## 二、面试高频但代码中尚未直接体现的知识点
+
+这些知识点面试常问，但当前代码没有直接落地。你需要通过面试文档背下来。
+
+| 学什么 | 面试怎么问 | 对应面试文档 | 掌握标准 |
+|--------|-----------|--------------|----------|
+| **IOC 三级缓存** | Spring 如何解决循环依赖？ | `java-spring-01-ioc.md` | 能说出 singletonObjects / earlySingletonObjects / singletonFactories 三个容器的作用 |
+| **Bean 生命周期** | @PostConstruct 和 InitializingBean 谁先执行？ | `java-spring-01-ioc.md` | 能按顺序背出：实例化 → 属性填充 → Aware → BPP Before → @PostConstruct → afterPropertiesSet → BPP After → 使用 → 销毁 |
+| **AOP JDK/CGLIB 选择** | Spring 怎么决定用 JDK 还是 CGLIB 代理？ | `java-spring-02-aop.md` | 能说出有接口用 JDK、无接口用 CGLIB；Boot 默认 CGLIB |
+| **@Transactional 同类调用失效** | 为什么内部调用 this.method() 事务不生效？ | `java-spring-02-aop.md` | 能解释不走代理 → 事务拦截器不执行；能说出 3 种解决方案 |
+| **Spring Boot 自动配置原理** | @SpringBootApplication 做了什么？Starter 怎么生效？ | `java-spring-03-boot-autoconfig.md` | 能说出 @ConditionalOnClass / @ConditionalOnMissingBean 的判断逻辑 |
+| **JWT 结构** | JWT 由哪三部分组成？Token 怎么验证？ | `java-spring-05-security-jwt.md` | 能写出 Header.Payload.Signature 的结构，能解释验签流程 |
+
+---
+
+## 三、后续模块要学的内容（还没写代码）
+
+### 模块三：JWT 认证体系（下一步）
+
+| 要学什么 | 核心概念 | 对应面试 |
+|----------|----------|----------|
+| **JwtUtils** | JWT 生成（Jwts.builder）/ 解析（parseSignedClaims）/ 验证 | 面试题 2（JWT vs Session） |
+| **JwtAuthenticationFilter** | OncePerRequestFilter 拦截请求，从 Header 取 Token，注入 SecurityContext | 面试题 1（认证流程） |
+| **Access Token + Refresh Token 双 Token** | Access 15 分钟短期、Refresh 7 天长期 + 存 Redis | 面试题 2 追问 |
+| **AuthService 登录逻辑** | 查用户 → 验密码 → 查权限 → 生成 Token → 存 Redis | 完整认证链路 |
+| **AuthenticationEntryPoint** | 处理 Filter 层的 401 异常（@RestControllerAdvice 捕获不到） | 面试题追问 |
+
+### 模块四：动态 RBAC 权限控制
+
+| 要学什么 | 核心概念 | 对应面试 |
+|----------|----------|----------|
+| **PermissionCacheService** | 从 DB 加载 URL→权限映射，缓存到 Redis | 面试题 5（动态权限） |
+| **DynamicAuthorizationManager** | 根据 URL+方法匹配权限，比较用户权限集合 | 面试题 5 |
+| **权限热更新** | 修改数据库后清缓存，无需重启 | 企业实践 |
+
+### 模块五：API 接口实现
+
+| 要学什么 | 核心概念 | 对应面试 |
+|----------|----------|----------|
+| **Controller + @PreAuthorize** | RESTful API + 方法级权限控制 | 面试题 3（@PreAuthorize vs @Secured） |
+| **DTO + @Valid 校验** | Request/Response 对象 + 参数校验 | 面试题 4（参数校验） |
+| **OperationLogAspect** | @Around 切面记录操作日志 | 面试题 4（AOP 通知类型） |
+
+### 模块六：测试与优化
+
+| 要学什么 | 核心概念 | 对应面试 |
+|----------|----------|----------|
+| **MockMvc** | 模拟 HTTP 请求测试 Controller | 测试方法 |
+| **@WithMockUser** | 模拟认证用户测试权限 | 测试方法 |
+
+---
+
+## 四、自检清单
+
+读完代码后，逐项勾选。**全部能打勾 = 模块一 & 二的学习目标完成。**
+
+- [ ] 能说出 `@SpringBootApplication` 包含哪三个注解，各自干什么
+- [ ] 能画出 RBAC 5 张表的 ER 图，解释每张表的作用
+- [ ] 能解释 `LambdaQueryWrapper` 比 `QueryWrapper` 好在哪
+- [ ] 能说出 `@TableLogic` 改写 SQL 的时机（SQL 构建期，不是 AOP）
+- [ ] 能写出逻辑删除后 `deleteById` 实际执行的 SQL
+- [ ] 能解释乐观锁并发冲突时 `updateById` 为什么返回 false
+- [ ] 能说出 `strictInsertFill` 和 `setFieldValByName` 的区别
+- [ ] 能画出 GlobalExceptionHandler 的异常处理链（5 种异常 → 5 种处理）
+- [ ] 能解释业务异常为什么返回 HTTP 200
+- [ ] 能说出 CSRF 禁用的前提条件（JWT 在 Header 中，不在 Cookie 中）
+- [ ] 能对比 BCrypt 和 MD5+Salt 的安全性差异
+- [ ] 能说出 `#{}` 和 `${}` 的区别及各自适用场景
+- [ ] 能解释 MP 插件注册顺序为什么不能错
+- [ ] 能说出集成测试和单元测试的区别
+- [ ] 能解释 `@Transactional` 在测试中的作用
+
+---
+
+## 五、推荐学习顺序
+
+```
+第 1 轮：理解"做了什么"
+  1. 读 schema.sql → 理解 5 张表
+  2. 读 BaseEntity.java → 理解审计 + 乐观锁 + 逻辑删除
+  3. 读 5 个 Mapper → 理解 BaseMapper 零 SQL CRUD
+  4. 跑 mvn test → 看测试通过，建立信心
+
+第 2 轮：理解"为什么这么做"
+  1. 读 code-reading-guide.md → 知识点↔代码映射
+  2. 读 module1-2-learning.md → 核心原理
+  3. 读面试文档 → 对照代码理解面试题
+
+第 3 轮：验证掌握
+  1. 对着自检清单逐项确认
+  2. 做练习（module1-2-learning.md 末尾的 5 个练习）
+  3. 准备进入模块三（JWT 认证体系）
+```

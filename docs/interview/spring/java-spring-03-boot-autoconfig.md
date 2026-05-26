@@ -2,6 +2,11 @@
 
 来源：`learning/spring/TARGET.md` 模块三。
 
+> **RBAC 项目关联**：`RbacSystemApplication` 类上的 `@SpringBootApplication` 就是自动配置的入口。
+> 项目引入 `mybatis-plus-boot-starter` 后，MP 的 MybatisPlusAutoConfiguration 自动生效，
+> 它注册了 `SqlSessionFactory`、`MybatisPlusInterceptor` 等 Bean。
+> 你在 `MybatisPlusConfig` 中额外注册的插件，就是因为自动配置只注册基础组件，自定义插件需要手动追加。
+
 ---
 
 ## 1. Spring Boot 自动配置原理？如何自定义 Starter？
@@ -54,4 +59,17 @@
 
 - 提供健康检查、指标、环境信息等端点（`/actuator/health` / `/metrics` / `/info` 等）。
 - 生产建议：按需开启、鉴权保护、避免暴露敏感信息（如 `/env` 等）。
+
+---
+
+## 6. 追问方向
+
+- **如何排除不需要的自动配置**：`@SpringBootApplication(exclude = {DataSourceAutoConfiguration.class})` 或 `application.yml` 中 `spring.autoconfigure.exclude`
+- **Starter 的命名规范**：官方 `spring-boot-starter-*`，第三方 `*-spring-boot-starter`（如 `mybatis-plus-boot-starter`）
+- **条件注解组合**：`@ConditionalOnClass` + `@ConditionalOnMissingBean` 是最常见的组合，先判断classpath有没有，再判断用户是否自己定义了
+- **自动配置的加载顺序**：`@AutoConfigureBefore` / `@AutoConfigureAfter` / `@AutoConfigureOrder` 控制优先级
+
+> **面试加分回答**："RBAC 项目中引入 mybatis-plus-boot-starter 后，MP 自动配置生效。
+> 如果我想替换默认的 SqlSessionFactory，可以用 @Primary 或 @ConditionalOnMissingBean 覆盖。
+> 但一般不需要，因为 MP 的自动配置已经考虑了大多数场景。"
 

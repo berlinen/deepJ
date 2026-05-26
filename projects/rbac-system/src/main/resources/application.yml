@@ -1,4 +1,44 @@
+server:
+  port: 8080
+
 spring:
   application:
     name: rbac-system
-  # TODO: 配置数据源、Redis 等
+  # 激活 dev 环境配置，通过 Spring Profile 实现多环境切换
+  # 开发用 H2 内存数据库，生产切 MySQL + Redis
+  profiles:
+    active: dev
+
+# ============================================================
+# MyBatis-Plus 全局配置
+# ============================================================
+mybatis-plus:
+  global-config:
+    db-config:
+      # 主键策略：AUTO = 数据库自增，MP 自动回填 id
+      id-type: auto
+      # 逻辑删除配置：配合 @TableLogic 注解
+      # deleteById() 实际执行 UPDATE ... SET is_deleted = 1
+      # 所有查询自动追加 WHERE is_deleted = 0
+      logic-delete-field: isDeleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+  configuration:
+    # 下划线转驼峰：数据库 created_at → Java createdAt
+    map-underscore-to-camel-case: true
+
+# ============================================================
+# JWT 配置
+# ============================================================
+# secret：HS256 签名密钥，生产环境必须通过环境变量注入，不能硬编码
+# access-token-expire：访问令牌有效期（秒），900 = 15 分钟
+# refresh-token-expire：刷新令牌有效期（秒），604800 = 7 天
+#
+# 双 Token 机制设计思路：
+# - Access Token 短期有效，即使泄露影响有限
+# - Refresh Token 长期有效，用于无感刷新 Access Token
+# - Refresh Token 存 Redis，支持主动失效（踢人下线）
+jwt:
+  secret: ${JWT_SECRET:deepjava-learning-secret-key-change-me-32bytes}
+  access-token-expire: 900
+  refresh-token-expire: 604800

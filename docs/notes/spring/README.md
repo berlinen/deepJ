@@ -13,6 +13,8 @@
 | [2026-05-20-security-jwt-learning.md](./2026-05-20-security-jwt-learning.md) | 模块五：Spring Security + JWT 认证链路最小闭环 |
 | [2026-05-20-security-jwt-code-reading-guide.md](./2026-05-20-security-jwt-code-reading-guide.md) | 模块五：Security/JWT 代码阅读顺序、调试路径、练习与面试讲法 |
 | [2026-05-25-mybatis-plus-learning.md](./2026-05-25-mybatis-plus-learning.md) | 模块六：MyBatis-Plus 持久层效率提升（BaseMapper、Wrapper、分页、逻辑删除、乐观锁、审计填充） |
+| [2026-05-25-rbac-init-learning.md](./2026-05-25-rbac-init-learning.md) | RBAC 项目：项目初始化 + 数据库设计 + 统一基础设施（模块一 & 二） |
+| [2026-05-25-rbac-code-reading-and-learning-guide.md](./2026-05-25-rbac-code-reading-and-learning-guide.md) | RBAC 代码阅读指南 + Spring 学习内容总结（知识点↔代码映射） |
 
 ## 关联
 

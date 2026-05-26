@@ -2,6 +2,10 @@
 
 来源：`learning/spring/TARGET.md` 模块一。
 
+> **RBAC 项目关联**：RBAC 项目中 `SecurityConfig`、`MybatisPlusConfig`、`AuditingMetaObjectHandler` 都通过 IOC 容器注册为 Bean。
+> `@Autowired` 注入 Mapper、PasswordEncoder 等依赖，就是 DI 的体现。
+> 下次看到 `@Autowired private UserMapper userMapper`，想想：容器帮你做了什么？
+
 ---
 
 ## 1. Spring IOC 和 DI 是什么关系？
@@ -53,4 +57,15 @@
 
 - `BeanFactory`：更底层的 IOC 容器接口，偏懒加载，功能更轻。
 - `ApplicationContext`：在 `BeanFactory` 之上提供更多企业能力：事件、国际化、资源加载、AOP 集成等；实际项目几乎都用它。
+
+---
+
+## 6. 追问方向
+
+- **三级缓存源码级追问**：`singletonFactories` 里放的 lambda 是什么？（`() -> getEarlyBeanReference()` — 用于提前创建 AOP 代理）
+- **Spring Boot 的自动配置如何与 IOC 结合**：`@ConditionalOnMissingBean` 决定是否注册 Bean → 模块三详细讲
+- **Prototype Bean 生命周期**：每次获取都新建，不进三级缓存，不可解决循环依赖
+- **FactoryBean vs BeanFactory**：前者是"工厂 Bean"（创建复杂对象，如 MyBatis-Plus 的 MapperFactoryBean），后者是容器接口
+
+> **面试加分回答**："RBAC 项目中每个 Mapper 接口（如 UserMapper）之所以能被注入，是因为 MyBatis-Plus 通过 MapperFactoryBean 在 IOC 容器中为每个 Mapper 接口创建了代理 Bean。这就是 FactoryBean 的实际应用。"
 

@@ -2,6 +2,10 @@
 
 来源：`learning/spring/TARGET.md` 模块二。
 
+> **RBAC 项目关联**：后续模块的 `OperationLogAspect`（操作日志切面）用 `@Around` 记录操作信息，是 AOP 的直接应用。
+> Spring Security 的授权拦截也是基于 AOP（`@PreAuthorize` 底层是 MethodInterceptor），
+> 所以你在 RBAC 项目中写的 `@PreAuthorize("hasAuthority('user:list')")` 就是 AOP 的落地。
+
 ---
 
 ## 1. Spring AOP 和 AspectJ 的区别？
@@ -47,5 +51,17 @@
 **答要点：**
 
 - `REQUIRED`：默认；有事务加入，没有就新建。
-- `REQUIRES_NEW`：总是新建事务，若外层有事务先挂起；用于“内层必须独立提交/回滚”的场景。
+- `REQUIRES_NEW`：总是新建事务，若外层有事务先挂起；用于"内层必须独立提交/回滚"的场景。
+
+---
+
+## 6. 追问方向
+
+- **AOP 代理对象如何生成**：`AnnotationAwareAspectJAutoProxyCreator`（一个 BeanPostProcessor）在 Bean 初始化后创建代理
+- **事务失效的其他场景**：非 public 方法、final 方法、异常类型不匹配（默认只捕获 RuntimeException）
+- **Spring Boot 2.x vs 3.x 的 AOP 默认策略**：Boot 2.x 默认 CGLIB，Boot 3.x 也倾向 CGLIB
+- **如何验证对象是否被代理**：`AopUtils.isAopProxy(bean)` 或打印 `bean.getClass().getName()` 看是否有 `$Proxy` / `CGLIB` 标记
+
+> **面试加分回答**："RBAC 项目中 GlobalExceptionHandler 的 @RestControllerAdvice 底层也是 AOP，
+> 它是一个 @ControllerAdvice 切面，拦截所有 Controller 方法抛出的异常，统一转换为 Result 响应。"
 
