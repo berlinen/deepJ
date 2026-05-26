@@ -128,7 +128,7 @@ class DynamicAuthorizationTest {
         @Test
         @DisplayName("admin 拥有全部权限")
         void adminHasAllPermissions() {
-            var perms = userPermissionService.getUserPermCodes(1L);
+            var perms = userPermissionService.getUserPermissionCodes(1L);
             assertTrue(perms.contains("user:list"), "admin 应有 user:list 权限");
             assertTrue(perms.contains("user:create"), "admin 应有 user:create 权限");
             assertTrue(perms.contains("role:manage"), "admin 应有 role:manage 权限");
@@ -137,7 +137,7 @@ class DynamicAuthorizationTest {
         @Test
         @DisplayName("zhangsan 只有 user:list 权限")
         void zhangsanHasOnlyListPermission() {
-            var perms = userPermissionService.getUserPermCodes(2L);
+            var perms = userPermissionService.getUserPermissionCodes(2L);
             assertTrue(perms.contains("user:list"), "zhangsan 应有 user:list 权限");
             assertFalse(perms.contains("user:create"), "zhangsan 不应有 user:create 权限");
             assertFalse(perms.contains("role:manage"), "zhangsan 不应有 role:manage 权限");
@@ -147,11 +147,11 @@ class DynamicAuthorizationTest {
         @DisplayName("清除用户权限缓存后重新加载")
         void clearCacheAndReload() {
             // 先加载一次
-            userPermissionService.getUserPermCodes(1L);
+            userPermissionService.getUserPermissionCodes(1L);
             // 清除缓存
             userPermissionService.clearUserPermCache(1L);
             // 重新加载（验证不报错）
-            var perms = userPermissionService.getUserPermCodes(1L);
+            var perms = userPermissionService.getUserPermissionCodes(1L);
             assertFalse(perms.isEmpty(), "重新加载后权限不为空");
         }
     }

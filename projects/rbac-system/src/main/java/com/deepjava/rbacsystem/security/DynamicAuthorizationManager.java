@@ -104,7 +104,7 @@ public class DynamicAuthorizationManager implements AuthorizationManager<Request
         }
 
         // 5. 查询用户权限集合
-        Set<String> userPerms = userPermissionService.getUserPermCodes(userId);
+        Set<String> userPerms = userPermissionService.getUserPermissionCodes(userId);
 
         // 6. 判断：用户权限 ∩ 所需权限 ≠ 空 → 有权限
         boolean granted = requiredPerms.stream().anyMatch(userPerms::contains);

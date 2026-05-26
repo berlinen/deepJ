@@ -14,6 +14,9 @@
 | [2026-05-20-security-jwt-code-reading-guide.md](./2026-05-20-security-jwt-code-reading-guide.md) | 模块五：Security/JWT 代码阅读顺序、调试路径、练习与面试讲法 |
 | [2026-05-25-mybatis-plus-learning.md](./2026-05-25-mybatis-plus-learning.md) | 模块六：MyBatis-Plus 持久层效率提升（BaseMapper、Wrapper、分页、逻辑删除、乐观锁、审计填充） |
 | [2026-05-25-rbac-init-learning.md](./2026-05-25-rbac-init-learning.md) | RBAC 项目：项目初始化 + 数据库设计 + 统一基础设施（模块一 & 二） |
+| [2026-05-25-rbac-jwt-auth-rbac-learning.md](./2026-05-25-rbac-jwt-auth-rbac-learning.md) | RBAC 项目：JWT 认证 + 动态 RBAC 鉴权 + RESTful API + AOP 日志（模块三 ~ 五） |
+| [2026-05-25-rbac-testing-optimization.md](./2026-05-25-rbac-testing-optimization.md) | RBAC 项目：测试与优化（Service 单元测试 + 权限热更新 + 操作日志验证，105 项测试） |
+| [2026-05-26-rbac-redis-integration.md](./2026-05-26-rbac-redis-integration.md) | RBAC 项目：Redis 缓存集成（RedisTemplate 序列化、Cache Aside、双向索引、Key 设计、穿透/击穿/雪崩） |
 | [2026-05-25-rbac-code-reading-and-learning-guide.md](./2026-05-25-rbac-code-reading-and-learning-guide.md) | RBAC 代码阅读指南 + Spring 学习内容总结（知识点↔代码映射） |
 
 ## 关联

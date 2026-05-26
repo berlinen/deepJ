@@ -606,7 +606,7 @@ class UserControllerTest {
 - [x] 数据库 5 张表设计完成，索引合理，有注释
 - [x] Spring Security + JWT 认证链路完整（登录 → Token → 鉴权 → 刷新 → 退出）
 - [x] 动态权限：修改数据库权限配置后，无需重启即生效
-- [ ] Redis 缓存权限数据，命中率可验证
+- [x] Redis 缓存权限数据，命中率可验证（已替换为 RedisTemplate，支持分布式共享 + TTL）
 - [x] RESTful API 符合规范，统一响应格式
 - [x] 全局异常处理覆盖所有异常类型
 - [x] 操作日志切面正常记录（OperationLogAspect @Around，SysOperationLog 写入 DB）
@@ -621,6 +621,34 @@ class UserControllerTest {
   - 配置：SecurityConfig 更新（anyRequest().access(dynamicAuthManager)）
   - ErrorCode：新增 PERMISSION_DENIED(1006)
   - 测试：16 项动态鉴权集成测试，全部通过
+
+- 2026-05-26：完成模块七（Redis 缓存集成）
+  - 依赖：添加 spring-boot-starter-data-redis（Lettuce 客户端）
+  - 配置：application.yml 添加 Redis 连接配置（host/port/password/Lettuce 连接池）
+  - RedisConfig：自定义 RedisTemplate 序列化策略（Key=StringRedisSerializer, Value=GenericJackson2JsonRedisSerializer）
+  - PermissionCacheService：ConcurrentHashMap → RedisTemplate（Cache Aside Pattern + TTL 30min）
+  - UserPermissionService：ConcurrentHashMap → RedisTemplate（防穿透缓存空值 + 按 userId 清除）
+  - AuthService：ConcurrentHashMap → Redis 双向索引（正向 userId→token + 反向 token→userId + TTL）
+  - 测试：105 项全部通过（无破坏性变更）
+  - 创建学习笔记：`docs/notes/spring/2026-05-26-rbac-redis-integration.md`
+  - 内容覆盖：序列化配置、Cache Aside、双向索引、Key 设计规范、穿透/击穿/雪崩
+  - 包含 5 道面试题 + 4 个练习
+
+- 2026-05-25：完成模块六（测试与优化）
+  - Service 层单元测试：UserServiceTest 12 项 + RoleServiceTest 10 项（Mockito + JUnit 5）
+  - 权限热更新端到端测试：修改权限 → 刷新缓存 → 验证鉴权变化
+  - 操作日志验证测试：创建用户 → 查 sys_operation_log 确认字段正确
+  - 测试总数：从 80 项增加到 105 项，全部通过
+  - 创建学习笔记：`docs/notes/spring/2026-05-25-rbac-testing-optimization.md`
+  - 内容覆盖：单元测试 vs 集成测试、Mockito 核心用法、@Transactional 陷阱、权限热更新链路
+  - 包含 5 道面试题 + 4 个练习
+
+- 2026-05-25：学习文档整理（模块三 ~ 五）
+  - 创建学习笔记：`docs/notes/spring/2026-05-25-rbac-jwt-auth-rbac-learning.md`
+  - 内容覆盖：JWT 双 Token 机制、JwtAuthenticationFilter 流程、动态 RBAC 鉴权、权限缓存设计、Service 层事务、AOP 操作日志
+  - 包含 8 道面试题延伸 + 5 个动手练习
+  - 更新 `docs/notes/spring/README.md` 索引
+  - 审计全部源码文件注释质量：确认 security/service/controller/aspect 层所有文件已有完整教学注释
 
 - 2026-05-26：完成模块五（API 接口实现）
   - DTO 层：UserVO, UserCreateRequest, UserUpdateRequest, PageQuery, RoleVO, RoleCreateRequest

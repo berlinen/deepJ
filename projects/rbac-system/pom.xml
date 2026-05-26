@@ -56,6 +56,14 @@
             <artifactId>jjwt-jackson</artifactId>
         </dependency>
 
+        <!-- ======================== Redis ======================== -->
+        <!-- spring-boot-starter-data-redis：提供 RedisTemplate、Lettuce 连接池、自动配置 -->
+        <!-- 学习要点：RedisTemplate vs StringRedisTemplate、序列化配置、TTL 管理 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+
         <!-- ======================== MyBatis-Plus ======================== -->
         <dependency>
             <groupId>com.baomidou</groupId>
