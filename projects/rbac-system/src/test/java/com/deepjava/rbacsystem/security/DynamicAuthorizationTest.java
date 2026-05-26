@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  *
  * <h3>学习要点</h3>
  * <p><b>1. 动态鉴权测试策略</b><br>
- * 种子数据中定义了 5 个权限，分别绑定到不同 URL：<br>
+ * 种子数据中定义了 6 个权限，分别绑定到不同 URL：<br>
  * - GET /api/v1/users → user:list<br>
  * - POST /api/v1/users → user:create<br>
  * - PUT /api/v1/users/* → user:update<br>
@@ -176,7 +176,11 @@ class DynamicAuthorizationTest {
         @Test
         @DisplayName("admin 访问 POST /api/v1/users → 200（有 user:create 权限）")
         void admin_canCreateUsers() throws Exception {
+            // 需要传送合法 JSON body，否则 @Valid 校验失败返回 400
+            String body = "{\"username\":\"testuser01\",\"password\":\"pass123456\"}";
             mockMvc.perform(post("/api/v1/users")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body)
                             .header("Authorization", "Bearer " + adminToken()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.code").value(200));
@@ -185,8 +189,12 @@ class DynamicAuthorizationTest {
         @Test
         @DisplayName("admin 访问 PUT /api/v1/users/1 → 200（有 user:update 权限）")
         void admin_canUpdateUsers() throws Exception {
+            // 传送合法 JSON body（UserUpdateRequest 字段全部可选）
+            String body = "{\"nickname\":\"更新后昵称\"}";
             mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                             .put("/api/v1/users/1")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body)
                             .header("Authorization", "Bearer " + adminToken()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.code").value(200));

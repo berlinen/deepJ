@@ -20,34 +20,49 @@ src/main/java/com/deepjava/rbacsystem/
 │   ├── JwtAuthenticationEntryPoint.java ← Filter 层 401 异常处理
 │   ├── JwtAccessDeniedHandler.java    ← Filter 层 403 异常处理
 │   └── DynamicAuthorizationManager.java ← 动态 RBAC 鉴权（模块四）
+├── aspect/                       ← AOP 切面（模块五）
+│   ├── OperationLog.java         ← 自定义操作日志注解
+│   └── OperationLogAspect.java   ← @Around 操作日志切面
 ├── controller/                   ← REST API
 │   ├── AuthController.java       ← 登录/刷新/退出
-│   └── UserController.java       ← 用户管理（演示动态鉴权）
+│   ├── UserController.java       ← 用户管理（完整 CRUD + 分配角色）
+│   └── RoleController.java       ← 角色管理（完整 CRUD + 分配权限）
 ├── service/                      ← 业务层
 │   ├── AuthService.java          ← 登录/刷新/退出业务逻辑
+│   ├── UserService.java          ← 用户业务逻辑（模块五）
+│   ├── RoleService.java          ← 角色业务逻辑（模块五）
 │   ├── PermissionCacheService.java ← URL→权限映射缓存（模块四）
 │   └── UserPermissionService.java ← 用户权限查询+缓存（模块四）
-├── dto/                          ← 数据传输对象（模块三）
+├── dto/                          ← 数据传输对象
 │   ├── LoginRequest.java         ← 登录请求 DTO
 │   ├── LoginResponse.java        ← 登录响应 DTO（双 Token）
-│   └── RefreshRequest.java       ← 刷新 Token 请求 DTO
+│   ├── RefreshRequest.java       ← 刷新 Token 请求 DTO
+│   ├── UserVO.java               ← 用户视图对象（不含密码）
+│   ├── UserCreateRequest.java    ← 创建用户请求（含 @Valid 注解）
+│   ├── UserUpdateRequest.java    ← 更新用户请求（字段可选）
+│   ├── PageQuery.java            ← 分页查询参数
+│   ├── RoleVO.java               ← 角色视图对象
+│   └── RoleCreateRequest.java    ← 创建角色请求
 ├── entity/                       ← 数据实体（MyBatis-Plus）
 │   ├── BaseEntity.java           ← 审计 + 乐观锁 + 逻辑删除基类
 │   ├── SysUser.java              ← 用户实体
 │   ├── SysRole.java              ← 角色实体
 │   ├── SysPermission.java        ← 权限实体
 │   ├── SysUserRole.java          ← 用户-角色关联
-│   └── SysRolePermission.java    ← 角色-权限关联
+│   ├── SysRolePermission.java    ← 角色-权限关联
+│   └── SysOperationLog.java      ← 操作日志实体（不可变审计日志）
 ├── mapper/                       ← 数据访问层（MyBatis-Plus）
 │   ├── UserMapper.java           ← BaseMapper + @Select 多表联查
-│   ├── RoleMapper.java           ← BaseMapper 单表 CRUD
+│   ├── RoleMapper.java           ← BaseMapper + selectPermCodesByRoleId
 │   ├── PermissionMapper.java     ← BaseMapper 单表 CRUD
 │   ├── UserRoleMapper.java       ← BaseMapper 单表 CRUD
-│   └── RolePermissionMapper.java ← BaseMapper 单表 CRUD
+│   ├── RolePermissionMapper.java ← BaseMapper 单表 CRUD
+│   └── OperationLogMapper.java   ← 操作日志写入
 └── common/                       ← 统一基础设施（MVC 接口规范）
     ├── Result.java               ← 统一响应体
     ├── ErrorCode.java            ← 错误码枚举
     ├── BusinessException.java    ← 业务异常
+    ├── PageResult.java           ← 通用分页响应包装器（模块五）
     └── GlobalExceptionHandler.java ← 全局异常处理
 
 src/test/java/com/deepjava/rbacsystem/
@@ -55,6 +70,8 @@ src/test/java/com/deepjava/rbacsystem/
 ├── security/JwtUtilsTest.java             ← JwtUtils 单元测试（11 项）
 ├── security/DynamicAuthorizationTest.java  ← 动态鉴权集成测试（16 项）
 ├── controller/AuthControllerTest.java     ← AuthController 集成测试（8 项）
+├── controller/UserControllerTest.java     ← 用户 API 集成测试（12 项，模块五）
+├── controller/RoleControllerTest.java     ← 角色 API 集成测试（11 项，模块五）
 └── common/ResultTest.java                 ← Result 单元测试（6 项）
 
 src/main/resources/
@@ -72,9 +89,9 @@ src/main/resources/
 | 要学的知识点 | 面试文档 | RBAC 代码文件 | 关键概念 |
 |---|---|---|---|
 | IOC / DI | `../../docs/interview/spring/java-spring-01-ioc.md` | `SecurityConfig` @Bean、`@Autowired` 注入 | 容器管理 Bean 生命周期、依赖注入 |
-| AOP | `../../docs/interview/spring/java-spring-02-aop.md` | `GlobalExceptionHandler` (@RestControllerAdvice)、后续 `@PreAuthorize` | 代理模式、切面、通知类型 |
+| AOP | `../../docs/interview/spring/java-spring-02-aop.md` | `GlobalExceptionHandler` (@RestControllerAdvice)、`OperationLogAspect` (@Around) | 代理模式、切面、通知类型、自定义注解 |
 | Boot 自动配置 | `../../docs/interview/spring/java-spring-03-boot-autoconfig.md` | `RbacSystemApplication` @SpringBootApplication、MP Starter | 条件装配、Starter 机制 |
-| MVC 接口规范 | `../../docs/interview/spring/java-spring-04-mvc-api.md` | `Result<T>`、`ErrorCode`、`GlobalExceptionHandler` | 统一响应、全局异常、参数校验 |
+| MVC 接口规范 | `../../docs/interview/spring/java-spring-04-mvc-api.md` | `Result<T>`、`ErrorCode`、`GlobalExceptionHandler`、`UserController`、`RoleController`、`UserCreateRequest`、`PageResult<T>` | 统一响应、全局异常、参数校验、RESTful 设计、DTO 分层、分页 |
 | Security + JWT | `../../docs/interview/spring/java-spring-05-security-jwt.md` | `SecurityConfig` + `JwtUtils` + `JwtAuthenticationFilter` + `JwtAuthenticationEntryPoint` + `JwtAccessDeniedHandler` + `AuthService` | 认证链路、双 Token、Filter 异常处理、CSRF、STATELESS |
 | MyBatis-Plus | `../../docs/interview/spring/java-spring-06-mybatis-plus.md` | `BaseEntity`、Mapper、`MybatisPlusConfig`、`AuditingMetaObjectHandler` | BaseMapper、逻辑删除、乐观锁、自动填充 |
 
@@ -281,26 +298,21 @@ src/main/resources/
 
 ## 四、学习路线建议（基于当前进度）
 
-当前已完成：模块一（项目初始化 + 数据库设计）、模块二（统一基础设施）、模块三（JWT 认证体系）。
+当前已完成：模块一（项目初始化 + 数据库设计）、模块二（统一基础设施）、模块三（JWT 认证体系）、模块四（动态 RBAC 权限控制）、模块五（API 接口实现）。共 80 项测试全部通过。
 
 ### 下一步要学什么？
 
-1. **模块四：动态 RBAC 权限控制**（TARGET 第 11-14 天）
-   - PermissionCacheService：Redis 缓存权限映射
-   - DynamicAuthorizationManager：根据 URL+方法动态鉴权
-   - 对应面试：面试题 5（动态权限控制）
-   - 学习顺序：先理解 RBAC 链路 → 再看代码 → 最后实现
+1. **模块六：测试与优化**（TARGET 第 19-21 天）
+   - MockMvc + @WithMockUser 测试 Controller 权限
+   - Testcontainers 启动真实 MySQL/Redis 集成测试
+   - 接口压测（JMeter / wrk），分析性能瓶颈
+   - 对应面试：测试方法、接口性能优化
 
-2. **模块五：API 接口实现**（TARGET 第 15-18 天）
-   - Controller 层：RESTful API + @PreAuthorize 鉴权
-   - OperationLogAspect：AOP 操作日志
-   - DTO 层：Request/Response 对象 + @Valid 校验
-   - 对应面试：MVC 接口规范全部面试题 + AOP 事务失效面试题
-
-3. **模块六：测试与优化**（TARGET 第 19-21 天）
-   - MockMvc 测试 Controller
-   - @WithMockUser 模拟认证
-   - 接口压测
+2. **扩展优化方向**
+   - 操作日志异步化（@Async + 线程池 or MQ）
+   - 参数校验分组（@Validated(Create.class) / @Validated(Update.class)）
+   - PermissionController 实现（权限 CRUD）
+   - N+1 查询优化（批量 IN 查询）
 
 ### 阅读代码的正确顺序
 
@@ -339,3 +351,12 @@ src/main/resources/
 | MP 自动填充原理 | ⭐⭐⭐⭐ | 是（AuditingMetaObjectHandler） |
 | #{} vs ${} SQL 注入 | ⭐⭐⭐⭐⭐ | 是（UserMapper @Select） |
 | RBAC 权限模型设计 | ⭐⭐⭐⭐⭐ | 是（5 张表 + 关联查询） |
+| RESTful API 设计规范 | ⭐⭐⭐⭐ | 是（UserController + RoleController 完整实现） |
+| DTO 分层设计 | ⭐⭐⭐⭐ | 是（Entity/VO/Request 三层分离） |
+| Bean Validation | ⭐⭐⭐⭐ | 是（UserCreateRequest + GlobalExceptionHandler HTTP 400） |
+| 分页设计（PageResult vs IPage） | ⭐⭐⭐ | 是（PageResult<T> 屏蔽 IPage 细节） |
+| @Transactional readOnly + rollbackFor | ⭐⭐⭐⭐⭐ | 是（UserService + RoleService 完整事务设计） |
+| 先删后插（权限分配） | ⭐⭐⭐ | 是（UserService.assignRoles + RoleService.assignPermissions） |
+| 自定义注解（@Target/@Retention） | ⭐⭐⭐⭐ | 是（@OperationLog 自定义注解） |
+| @Around AOP 切面 | ⭐⭐⭐⭐⭐ | 是（OperationLogAspect 操作日志） |
+| 日志不影响主流程（try-catch 位置） | ⭐⭐⭐ | 是（OperationLogAspect.saveLog() try-catch） |

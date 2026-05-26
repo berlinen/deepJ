@@ -7,6 +7,7 @@ import com.deepjava.rbacsystem.security.JwtAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -16,36 +17,42 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 /**
- * Spring Security 配置 — 模块四：JWT 认证 + 动态 RBAC 鉴权
+ * Spring Security 配置 — 模块五：JWT 认证 + 动态 RBAC 鉴权 + 方法级权限
  *
  * <h3>学习要点</h3>
- * <p><b>1. SecurityFilterChain Bean</b><br>
+ * <p><b>1. @EnableMethodSecurity（新增）</b><br>
+ * 开启方法级权限控制，支持 {@code @PreAuthorize}、{@code @PostAuthorize} 等注解。<br>
+ * 替代了老版 {@code @EnableGlobalMethodSecurity(prePostEnabled=true)}，<br>
+ * Spring Security 6 中 {@code @EnableMethodSecurity} 是标准写法。</p>
+ *
+ * <p><b>2. SecurityFilterChain Bean</b><br>
  * Spring Security 6 不再继承 WebSecurityConfigurerAdapter，而是用 Bean 方式配置。
  * 所有安全规则通过 HttpSecurity 链式调用构建，最终 build() 出一个 SecurityFilterChain。</p>
  *
- * <p><b>2. JwtAuthenticationFilter 注册位置</b><br>
+ * <p><b>3. JwtAuthenticationFilter 注册位置</b><br>
  * {@code addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)}<br>
  * JWT Filter 必须在 UsernamePasswordAuthenticationFilter 之前执行，<br>
  * 因为 Spring Security 默认的表单登录 Filter 不适用于 JWT 场景。</p>
  *
- * <p><b>3. 动态鉴权 — anyRequest().access(dynamicAuthorizationManager)</b><br>
+ * <p><b>4. 动态鉴权 — anyRequest().access(dynamicAuthorizationManager)</b><br>
  * 替代了静态的 {@code .anyRequest().authenticated()}，使用 DynamicAuthorizationManager
  * 从数据库动态读取 URL→权限映射，实现运行时权限控制。<br>
  * 优势：修改数据库后无需重启服务即可生效（权限热更新）。</p>
  *
- * <p><b>4. 授权规则优先级</b><br>
+ * <p><b>5. 授权规则优先级</b><br>
  * - requestMatchers("/h2-console/**").permitAll() — 最先匹配<br>
  * - requestMatchers("/api/v1/auth/**").permitAll() — 认证接口<br>
  * - anyRequest().access(dynamicAuthManager) — 其余走动态鉴权<br>
  * Spring Security 按声明顺序匹配，第一个命中的规则生效。</p>
  *
- * <p><b>5. exceptionHandling</b><br>
+ * <p><b>6. exceptionHandling</b><br>
  * - authenticationEntryPoint：Filter 层的 401 异常处理（未认证）<br>
  * - accessDeniedHandler：Filter 层的 403 异常处理（无权限）<br>
  * 为什么不用 @RestControllerAdvice？→ Filter 层的异常早于 Controller，@ExceptionHandler 管不到。</p>
  */
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity   // 开启 @PreAuthorize / @PostAuthorize 方法级权限控制（Spring Security 6 新写法）
 @RequiredArgsConstructor
 public class SecurityConfig {
 

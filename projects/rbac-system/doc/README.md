@@ -9,6 +9,7 @@
 | [module1-2-learning.md](./module1-2-learning.md) | 模块一 & 二学习笔记：需求背景、架构思路、核心原理、面试延伸、练习 |
 | [module3-learning.md](./module3-learning.md) | 模块三学习笔记：JWT 认证体系、双 Token 机制、Filter 异常处理、面试延伸、练习 |
 | [module4-learning.md](./module4-learning.md) | 模块四学习笔记：动态 RBAC 鉴权、权限缓存、AuthorizationManager、通配符匹配、面试延伸、练习 |
+| [module5-learning.md](./module5-learning.md) | 模块五学习笔记：RESTful API 设计、DTO 分层、Bean Validation、@OperationLog AOP、Service 事务、面试延伸、练习 |
 
 ## 关联资料
 

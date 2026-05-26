@@ -16,6 +16,13 @@
     <description>RBAC 权限系统：用户-角色-权限三层模型，JWT 鉴权，Spring Security 集成</description>
 
     <dependencies>
+        <!-- ======================== AOP ======================== -->
+        <!-- spring-boot-starter-aop 自动引入 AspectJ Weaver，支持 @Aspect @Around 等注解 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-aop</artifactId>
+        </dependency>
+
         <!-- ======================== Web ======================== -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

@@ -26,6 +26,9 @@ VALUES (4, '删除用户', 'user:delete', '/api/v1/users/*', 'DELETE', 4, 0, 0);
 INSERT INTO sys_permission (id, perm_name, perm_code, resource_url, method, sort_order, version, is_deleted)
 VALUES (5, '角色管理', 'role:manage', '/api/v1/roles/**', NULL, 5, 0, 0);
 
+INSERT INTO sys_permission (id, perm_name, perm_code, resource_url, method, sort_order, version, is_deleted)
+VALUES (6, '分配角色', 'user:assign-role', '/api/v1/users/*/roles', 'PUT', 6, 0, 0);
+
 -- 用户（密码: BCrypt("admin123")）
 INSERT INTO sys_user (id, username, password, nickname, email, status, version, is_deleted)
 VALUES (1, 'admin', '$2a$10$w3vWf82OyA3oJXVI2rK/V.XDA90qW/M/c4IrMqAiYdOn9lV.ssuOm', '管理员', 'admin@deepjava.com', 1, 0, 0);
@@ -44,6 +47,7 @@ INSERT INTO sys_role_permission (role_id, permission_id) VALUES (1, 2);
 INSERT INTO sys_role_permission (role_id, permission_id) VALUES (1, 3);
 INSERT INTO sys_role_permission (role_id, permission_id) VALUES (1, 4);
 INSERT INTO sys_role_permission (role_id, permission_id) VALUES (1, 5);
+INSERT INTO sys_role_permission (role_id, permission_id) VALUES (1, 6);
 
 -- 普通用户只有查看权限
 INSERT INTO sys_role_permission (role_id, permission_id) VALUES (2, 1);

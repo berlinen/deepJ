@@ -3,6 +3,10 @@ package com.deepjava.rbacsystem.mapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.deepjava.rbacsystem.entity.SysRole;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
+
+import java.util.List;
 
 /**
  * 角色 Mapper — 角色表的单表 CRUD 操作入口
@@ -24,4 +28,19 @@ import org.apache.ibatis.annotations.Mapper;
  */
 @Mapper
 public interface RoleMapper extends BaseMapper<SysRole> {
+
+    /**
+     * 查询角色拥有的权限编码列表
+     * <p>关联路径：sys_role → sys_role_permission → sys_permission<br>
+     * 用于 RoleVO 填充 permCodes 字段，以及角色详情页展示。</p>
+     *
+     * @param roleId 角色 ID
+     * @return 权限编码列表，如 ["user:list", "user:create"]
+     */
+    @Select("""
+            SELECT p.perm_code FROM sys_permission p
+            INNER JOIN sys_role_permission rp ON rp.permission_id = p.id
+            WHERE rp.role_id = #{roleId} AND p.is_deleted = 0
+            """)
+    List<String> selectPermCodesByRoleId(@Param("roleId") Long roleId);
 }

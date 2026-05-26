@@ -108,10 +108,10 @@ class RbacInfrastructureIntegrationTest {
         }
 
         @Test
-        @DisplayName("种子权限 5 条")
+        @DisplayName("种子权限 6 条")
         void seedPermissions_exist() {
             List<SysPermission> perms = permissionMapper.selectList(null);
-            assertEquals(5, perms.size());
+            assertEquals(6, perms.size());
         }
     }
 

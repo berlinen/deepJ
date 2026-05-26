@@ -609,12 +609,29 @@ class UserControllerTest {
 - [ ] Redis 缓存权限数据，命中率可验证
 - [x] RESTful API 符合规范，统一响应格式
 - [x] 全局异常处理覆盖所有异常类型
-- [ ] 操作日志切面正常记录
-- [ ] Controller 层测试覆盖率 ≥ 80%
+- [x] 操作日志切面正常记录（OperationLogAspect @Around，SysOperationLog 写入 DB）
+- [x] Controller 层测试覆盖率 ≥ 80%（UserControllerTest 12项 + RoleControllerTest 11项，全部通过）
 
 ### 进度记录
 
 - 2026-05-26：完成模块四（动态 RBAC 权限控制）
+  - 缓存服务：PermissionCacheService（URL→权限映射懒加载+双重检查锁）、UserPermissionService（用户权限缓存）
+  - 动态鉴权：DynamicAuthorizationManager（AuthorizationManager 实现+通配符匹配）
+  - Controller：UserController（演示动态鉴权效果，无需 @PreAuthorize）
+  - 配置：SecurityConfig 更新（anyRequest().access(dynamicAuthManager)）
+  - ErrorCode：新增 PERMISSION_DENIED(1006)
+  - 测试：16 项动态鉴权集成测试，全部通过
+
+- 2026-05-26：完成模块五（API 接口实现）
+  - DTO 层：UserVO, UserCreateRequest, UserUpdateRequest, PageQuery, RoleVO, RoleCreateRequest
+  - 通用：PageResult<T> 分页包装器，屏蔽 IPage 细节
+  - Service 层：UserService（完整 CRUD + 分配角色 + 事务设计）、RoleService（完整 CRUD + 分配权限 + 缓存失效）
+  - Controller 层：UserController 升级（完整 CRUD + 分配角色）、RoleController 新增（完整 CRUD + 分配权限）
+  - 操作日志：@OperationLog 自定义注解 + OperationLogAspect（@Around + saveLog try-catch）
+  - 实体：SysOperationLog（不继承 BaseEntity，不可变审计日志）
+  - SQL：sys_operation_log 表 + user:assign-role 权限（id=6）
+  - 测试：UserControllerTest 12项 + RoleControllerTest 11项，全部通过
+  - 总测试：80 项全部通过
   - 缓存服务：PermissionCacheService（URL→权限映射懒加载+双重检查锁）、UserPermissionService（用户权限缓存）
   - 动态鉴权：DynamicAuthorizationManager（AuthorizationManager 实现+通配符匹配）
   - Controller：UserController（演示动态鉴权效果，无需 @PreAuthorize）

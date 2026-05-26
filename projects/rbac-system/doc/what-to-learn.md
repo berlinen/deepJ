@@ -1,10 +1,10 @@
 # 我要学什么 — RBAC 项目学习清单
 
-> 当前进度：模块一 & 二 & 三 & 四已完成。本文档按"必须掌握 → 面试加分 → 后续扩展"三个层次，列出你需要掌握的每一个知识点。
+> 当前进度：模块一 & 二 & 三 & 四 & 五已完成。本文档按"必须掌握 → 面试加分 → 后续扩展"三个层次，列出你需要掌握的每一个知识点。
 
 ---
 
-## 一、已落地的知识点（模块一 & 二 & 三 & 四，必须掌握）
+## 一、已落地的知识点（模块一 & 二 & 三 & 四 & 五，必须掌握）
 
 ### 1. Spring Boot 项目启动流程
 
@@ -92,6 +92,22 @@
 | **权限热更新** | 修改 DB 后调用 refreshCache() + clearUserPermCache()，无需重启 | 两个 Service 的刷新方法 | 能解释为什么不用 @RefreshScope |
 | **Cache Aside Pattern** | 先改 DB 再清缓存，不用 TTL 被动过期 | 两个 Service 的缓存策略 | 能解释为什么不能先清缓存再改 DB |
 | **UserController 不需要 @PreAuthorize** | DynamicAuthorizationManager 在 Filter 层自动判断，Controller 不需要权限注解 | `UserController.java` | 能对比 @PreAuthorize 和 DynamicAuthorizationManager 的判断时机 |
+### 9. API 接口实现（模块五）
+
+| 学什么 | 怎么理解 | 对应代码 | 怎么验证掌握 |
+|--------|----------|----------|--------------|
+| **RESTful API 设计** | URL 含名词不含动词，HTTP 方法语义，嵌套资源 `/users/{id}/roles`，版本号 `/v1/` | `UserController.java` + `RoleController.java` | 能说出 PUT vs PATCH 的区别，能设计一个角色管理的 URL 方案 |
+| **DTO 分层（Entity/VO/Request）** | Entity 映射 DB；Request 是前端传入含校验注解；VO 是返回前端的安全数据不含密码 | `dto/` 目录下全部类 | 能说出三者分离的两个原因（安全 + 解耦） |
+| **@Valid 参数校验** | @NotBlank/@Size/@Email/@Pattern + @Valid 触发 JSR 380 校验，失败 HTTP 400 | `UserCreateRequest.java` + `GlobalExceptionHandler.java` | 能说出校验失败后的完整异常处理链路 |
+| **PageResult<T> 分页包装器** | 屏蔽 IPage 的 MP 内部细节，API 合同和框架解耦 | `common/PageResult.java` + `UserService.java` | 能解释为什么不直接返回 IPage<T> |
+| **MyBatis-Plus selectPage()** | `new Page<>(page, size)` → `selectPage()` 自动注入 LIMIT/OFFSET | `UserService.listUsers()` | 能说出深分页问题和游标分页优化方案 |
+| **@Transactional readOnly=true** | 提示 DB 走读副本，Hibernate 不追踪实体状态变更 | `UserService.java` 读方法 | 能说出哪些操作需要 readOnly=true |
+| **先删后插（分配操作标准模式）** | 先删该实体的所有关联，再批量插入新关联，比 diff 更新简单 | `UserService.assignRoles()` + `RoleService.assignPermissions()` | 能解释为什么用先删后插而不是 diff |
+| **自定义注解（@OperationLog）** | @Target/@Retention/@Documented 三个元注解，RUNTIME 保留才能被 AOP 反射读取 | `aspect/OperationLog.java` | 能写出一个自定义注解的完整代码 |
+| **@Around AOP 切面** | @Around 包裹方法，pjp.proceed() 执行被拦截方法，finally 保证日志一定记录 | `OperationLogAspect.java` | 能说出 @Around 与 @After/@Before 的区别 |
+| **日志不影响主流程** | saveLog() 内 try-catch，日志存储失败不抛异常给主流程 | `OperationLogAspect.saveLog()` | 能解释这个 try-catch 为什么必须在里面而不是外面 |
+| **为什么不用 @PreAuthorize** | JWT 只存了 ROLE_ADMIN（角色），不存 user:list（权限码），hasAuthority 匹配不到 | `SecurityConfig.java` + `DynamicAuthorizationManager.java` | 能说出 hasAuthority vs hasRole 的区别，以及本项目为什么都不用 |
+
 
 ---
 
@@ -138,13 +154,20 @@
 | **权限热更新** | 修改 DB + 刷新缓存，无需重启 | 企业实践 |
 | **UserController** | 无需 @PreAuthorize，动态鉴权自动判断 | 面试题 3 追问 |
 
-### 模块五：API 接口实现（下一步）
+### 模块五：API 接口实现（✅ 已完成）
 
-| 要学什么 | 核心概念 | 对应面试 |
+详见 [module5-learning.md](./module5-learning.md)。
+
+| 已学什么 | 核心概念 | 对应面试 |
 |----------|----------|----------|
-| **Controller + @PreAuthorize** | RESTful API + 方法级权限控制 | 面试题 3（@PreAuthorize vs @Secured） |
-| **DTO + @Valid 校验** | Request/Response 对象 + 参数校验 | 面试题 4（参数校验） |
-| **OperationLogAspect** | @Around 切面记录操作日志 | 面试题 4（AOP 通知类型） |
+| **UserController + RoleController** | RESTful API 设计，URL 规范，嵌套资源 | 面试题 4（RESTful 设计规范） |
+| **DTO 分层** | Entity/VO/Request 三层分离，屏蔽密码字段，解耦 DB 和 API | 面试题 4（参数校验+DTO） |
+| **PageResult<T>** | 通用分页包装器，屏蔽 IPage 细节 | 面试题 6（分页接口如何设计） |
+| **Bean Validation** | @Valid + @NotBlank/@Size/@Email，失败 HTTP 400 | 面试题 4（参数校验） |
+| **Service 事务设计** | readOnly=true（读）/ rollbackFor=Exception.class（写） | 面试题 7（@Transactional 失效场景） |
+| **先删后插** | 权限分配标准实现，比 diff 更新简单且正确 | 企业实践 |
+| **@OperationLog 自定义注解** | @Target/@Retention/@Documented，RUNTIME 保留，AOP 反射读取 | 面试题 4（AOP 注解） |
+| **OperationLogAspect @Around** | pjp.proceed()、finally 保证记录、saveLog() try-catch 不影响主流程 | 面试题 4（AOP 通知类型） |
 
 ### 模块六：测试与优化
 
@@ -190,6 +213,16 @@
 - [ ] 能解释权限热更新的完整流程（修改 DB → 刷新缓存 → 立即生效）
 - [ ] 能解释 Cache Aside Pattern 为什么先改 DB 再清缓存
 - [ ] 能对比 @PreAuthorize 和 DynamicAuthorizationManager 的判断时机
+- [ ] 能说出 RESTful API 的 URL 设计规则（名词+HTTP 方法，嵌套资源，版本号）
+- [ ] 能解释 Entity / VO / Request 三者的职责分工和分离的原因
+- [ ] 能说出 @Valid 校验失败后的异常处理链路（MethodArgumentNotValidException → HTTP 400）
+- [ ] 能解释 PageResult<T> 为什么不直接返回 IPage<T>
+- [ ] 能说出深分页问题和游标分页优化的思路
+- [ ] 能说出先删后插为什么比 diff 更新简单
+- [ ] 能写出 @OperationLog 自定义注解的完整代码（含三个元注解）
+- [ ] 能说出 @Around 比 @After 多了什么能力（包裹方法、计算耗时、修改返回值）
+- [ ] 能解释 saveLog() 内 try-catch 的作用（日志不能影响主流程）
+- [ ] 能解释本项目为什么不用 @PreAuthorize（JWT 只含 role，不含 permission code）
 
 ---
 
@@ -215,5 +248,5 @@
 第 3 轮：验证掌握
   1. 对着自检清单逐项确认
   2. 做练习（module1-2-learning.md + module3-learning.md 末尾的练习）
-  3. 准备进入模块五（API 接口实现）
+  3. 准备进入模块六（测试与优化）
 ```

@@ -109,3 +109,22 @@ CREATE TABLE IF NOT EXISTS sys_role_permission (
     permission_id BIGINT NOT NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uk_role_perm ON sys_role_permission(role_id, permission_id);
+
+-- ================================================================
+-- 6. 操作日志表 (sys_operation_log)
+-- ================================================================
+-- 记录所有关键操作，用于安全审计和问题排查
+-- 追加写入，不需要 version/is_deleted（日志不应被修改或软删除）
+CREATE TABLE IF NOT EXISTS sys_operation_log (
+    id         BIGINT AUTO_INCREMENT PRIMARY KEY,
+    operator   VARCHAR(50),                           -- 操作人用户名
+    module     VARCHAR(50),                           -- 业务模块
+    action     VARCHAR(100),                          -- 操作动作
+    method     VARCHAR(200),                          -- 被调用的方法签名
+    params     TEXT,                                  -- 请求参数（JSON）
+    result     VARCHAR(500),                          -- 操作结果
+    cost_ms    BIGINT,                                -- 操作耗时（毫秒）
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_oplog_operator ON sys_operation_log(operator);
+CREATE INDEX IF NOT EXISTS idx_oplog_created ON sys_operation_log(created_at);
