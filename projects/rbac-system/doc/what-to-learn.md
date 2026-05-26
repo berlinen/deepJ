@@ -1,10 +1,10 @@
 # 我要学什么 — RBAC 项目学习清单
 
-> 当前进度：模块一 & 二 & 三已完成。本文档按"必须掌握 → 面试加分 → 后续扩展"三个层次，列出你需要掌握的每一个知识点。
+> 当前进度：模块一 & 二 & 三 & 四已完成。本文档按"必须掌握 → 面试加分 → 后续扩展"三个层次，列出你需要掌握的每一个知识点。
 
 ---
 
-## 一、已落地的知识点（模块一 & 二 & 三，必须掌握）
+## 一、已落地的知识点（模块一 & 二 & 三 & 四，必须掌握）
 
 ### 1. Spring Boot 项目启动流程
 
@@ -80,6 +80,19 @@
 | **@Valid 参数校验** | @NotBlank + @Valid 触发 JSR 380 校验，失败抛 MethodArgumentNotValidException | `LoginRequest.java` + `AuthController.java` | 能说出校验失败后的异常处理链路 |
 | **DTO 与 Entity 分离** | DTO 是 API 层的数据传输对象，Entity 是数据库映射，分离后数据库字段变化不影响 API | `dto/` 目录下 3 个类 | 能解释为什么要分离 |
 
+### 8. 动态 RBAC 权限控制（模块四）
+
+| 学什么 | 怎么理解 | 对应代码 | 怎么验证掌握 |
+|--------|----------|----------|------------|
+| **AuthorizationManager 接口** | Spring Security 6 新接口，替代旧的 FilterSecurityInterceptor，实现 check() 返回 AuthorizationDecision | `DynamicAuthorizationManager.java` | 能说出 check() 方法的参数和返回值含义 |
+| **动态鉴权 vs 静态鉴权** | 动态从 DB 读取 URL→权限映射，修改数据库即可生效；静态在 SecurityConfig 硬编码 | `SecurityConfig.java` + `DynamicAuthorizationManager.java` | 能对比两种方式的优劣和适用场景 |
+| **URL→权限映射缓存** | PermissionCacheService 从 DB 加载 "METHOD:URL" → [permCodes] 映射，懒加载 + 双重检查锁 | `PermissionCacheService.java` | 能解释为什么要缓存、懒加载和双重检查锁的原理 |
+| **用户权限缓存** | UserPermissionService 查询用户权限编码集合，ConcurrentHashMap 替代 Redis | `UserPermissionService.java` | 能说出 computeIfAbsent 的缓存策略 |
+| **通配符匹配** | `*` 匹配一层路径、`**` 匹配多层路径，优先精确匹配 | `DynamicAuthorizationManager.matchPattern()` | 能写出 /api/v1/users/* 匹配 /api/v1/users/1 的逻辑 |
+| **权限热更新** | 修改 DB 后调用 refreshCache() + clearUserPermCache()，无需重启 | 两个 Service 的刷新方法 | 能解释为什么不用 @RefreshScope |
+| **Cache Aside Pattern** | 先改 DB 再清缓存，不用 TTL 被动过期 | 两个 Service 的缓存策略 | 能解释为什么不能先清缓存再改 DB |
+| **UserController 不需要 @PreAuthorize** | DynamicAuthorizationManager 在 Filter 层自动判断，Controller 不需要权限注解 | `UserController.java` | 能对比 @PreAuthorize 和 DynamicAuthorizationManager 的判断时机 |
+
 ---
 
 ## 二、面试高频但代码中尚未直接体现的知识点
@@ -113,15 +126,19 @@
 | **AuthenticationEntryPoint + AccessDeniedHandler** | Filter 层 401/403 异常返回 JSON | 面试题追问 |
 | **AuthController** | RESTful API 设计 + @Valid 校验 + SecurityContext 获取用户 | MVC 接口规范 |
 
-### 模块四：动态 RBAC 权限控制
+### 模块四：动态 RBAC 权限控制（✅ 已完成）
 
-| 要学什么 | 核心概念 | 对应面试 |
+详见 [module4-learning.md](./module4-learning.md)。
+
+| 已学什么 | 核心概念 | 对应面试 |
 |----------|----------|----------|
-| **PermissionCacheService** | 从 DB 加载 URL→权限映射，缓存到 Redis | 面试题 5（动态权限） |
-| **DynamicAuthorizationManager** | 根据 URL+方法匹配权限，比较用户权限集合 | 面试题 5 |
-| **权限热更新** | 修改数据库后清缓存，无需重启 | 企业实践 |
+| **PermissionCacheService** | URL→权限映射缓存，懒加载 + 双重检查锁 | 面试题 5（动态权限） |
+| **UserPermissionService** | 用户权限查询 + 缓存，computeIfAbsent | 面试题 5 追问（缓存策略） |
+| **DynamicAuthorizationManager** | AuthorizationManager 实现，通配符匹配 + 动态鉴权 | 面试题 5（动态权限控制） |
+| **权限热更新** | 修改 DB + 刷新缓存，无需重启 | 企业实践 |
+| **UserController** | 无需 @PreAuthorize，动态鉴权自动判断 | 面试题 3 追问 |
 
-### 模块五：API 接口实现
+### 模块五：API 接口实现（下一步）
 
 | 要学什么 | 核心概念 | 对应面试 |
 |----------|----------|----------|
@@ -166,6 +183,13 @@
 - [ ] 能解释防用户名枚举攻击为什么重要
 - [ ] 能说出退出登录后 Access Token 为什么还能用及解决方案
 - [ ] 能对比 HS256 和 RS256 的适用场景
+- [ ] 能解释动态鉴权 vs 静态鉴权的区别和适用场景
+- [ ] 能说出 AuthorizationManager.check() 的参数和返回值含义
+- [ ] 能解释 URL→权限缓存为什么要懒加载 + 双重检查锁
+- [ ] 能写出通配符匹配逻辑：* 匹配一层、** 匹配多层
+- [ ] 能解释权限热更新的完整流程（修改 DB → 刷新缓存 → 立即生效）
+- [ ] 能解释 Cache Aside Pattern 为什么先改 DB 再清缓存
+- [ ] 能对比 @PreAuthorize 和 DynamicAuthorizationManager 的判断时机
 
 ---
 
@@ -178,16 +202,18 @@
   3. 读 5 个 Mapper → 理解 BaseMapper 零 SQL CRUD
   4. 读 JwtUtils.java → 理解 Token 生成/解析/验证
   5. 读 JwtAuthenticationFilter.java → 理解请求认证链路
-  6. 跑 mvn test → 看测试通过，建立信心
+  6. 读 DynamicAuthorizationManager.java → 理解动态鉴权
+  7. 跑 mvn test → 看测试通过，建立信心
 
 第 2 轮：理解"为什么这么做"
   1. 读 code-reading-guide.md → 知识点↔代码映射
   2. 读 module1-2-learning.md → 模块一二核心原理
   3. 读 module3-learning.md → 模块三核心原理（双 Token、Filter 异常处理等）
-  4. 读面试文档 → 对照代码理解面试题
+  4. 读 module4-learning.md → 模块四核心原理（动态鉴权、权限缓存、通配符匹配）
+  5. 读面试文档 → 对照代码理解面试题
 
 第 3 轮：验证掌握
   1. 对着自检清单逐项确认
   2. 做练习（module1-2-learning.md + module3-learning.md 末尾的练习）
-  3. 准备进入模块四（动态 RBAC 权限控制）
+  3. 准备进入模块五（API 接口实现）
 ```

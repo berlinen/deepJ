@@ -605,7 +605,7 @@ class UserControllerTest {
 
 - [x] 数据库 5 张表设计完成，索引合理，有注释
 - [x] Spring Security + JWT 认证链路完整（登录 → Token → 鉴权 → 刷新 → 退出）
-- [ ] 动态权限：修改数据库权限配置后，无需重启即生效
+- [x] 动态权限：修改数据库权限配置后，无需重启即生效
 - [ ] Redis 缓存权限数据，命中率可验证
 - [x] RESTful API 符合规范，统一响应格式
 - [x] 全局异常处理覆盖所有异常类型
@@ -614,15 +614,13 @@ class UserControllerTest {
 
 ### 进度记录
 
-- 2026-05-26：完成模块三（JWT 认证体系）
-  - 安全层：JwtUtils（Token 生成/解析/验证）、JwtAuthenticationFilter（OncePerRequestFilter）
-  - 异常处理：JwtAuthenticationEntryPoint（401）、JwtAccessDeniedHandler（403）
-  - 业务层：AuthService（登录/刷新/退出 + 防用户名枚举攻击）、AuthController（REST API）
-  - DTO 层：LoginRequest、LoginResponse、RefreshRequest
-  - 配置：SecurityConfig 更新（注册 JwtFilter + EntryPoint + AccessDeniedHandler）
-  - 依赖：jjwt-api 0.12.5 + jjwt-impl + jjwt-jackson
-  - 测试：11 项 JwtUtils 单元测试 + 8 项 AuthController 集成测试，全部通过
-  - 修复：Spring 上下文共享问题（@AutoConfigureMockMvc 统一注解）
+- 2026-05-26：完成模块四（动态 RBAC 权限控制）
+  - 缓存服务：PermissionCacheService（URL→权限映射懒加载+双重检查锁）、UserPermissionService（用户权限缓存）
+  - 动态鉴权：DynamicAuthorizationManager（AuthorizationManager 实现+通配符匹配）
+  - Controller：UserController（演示动态鉴权效果，无需 @PreAuthorize）
+  - 配置：SecurityConfig 更新（anyRequest().access(dynamicAuthManager)）
+  - ErrorCode：新增 PERMISSION_DENIED(1006)
+  - 测试：16 项动态鉴权集成测试，全部通过
 
 ---
 

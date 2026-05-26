@@ -1,5 +1,6 @@
 package com.deepjava.rbacsystem.config;
 
+import com.deepjava.rbacsystem.security.DynamicAuthorizationManager;
 import com.deepjava.rbacsystem.security.JwtAccessDeniedHandler;
 import com.deepjava.rbacsystem.security.JwtAuthenticationEntryPoint;
 import com.deepjava.rbacsystem.security.JwtAuthenticationFilter;
@@ -15,7 +16,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 /**
- * Spring Security 配置 — 模块三：JWT 认证完整配置
+ * Spring Security 配置 — 模块四：JWT 认证 + 动态 RBAC 鉴权
  *
  * <h3>学习要点</h3>
  * <p><b>1. SecurityFilterChain Bean</b><br>
@@ -27,14 +28,16 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
  * JWT Filter 必须在 UsernamePasswordAuthenticationFilter 之前执行，<br>
  * 因为 Spring Security 默认的表单登录 Filter 不适用于 JWT 场景。</p>
  *
- * <p><b>3. CSRF 关闭</b><br>
- * CSRF（跨站请求伪造）防护基于 Session 和 Cookie 实现。
- * 本项目采用 JWT 无状态认证（Token 在 Header 中，不在 Cookie 中），
- * 因此不需要 CSRF 保护。如果不禁用，POST/PUT/DELETE 请求会返回 403。</p>
+ * <p><b>3. 动态鉴权 — anyRequest().access(dynamicAuthorizationManager)</b><br>
+ * 替代了静态的 {@code .anyRequest().authenticated()}，使用 DynamicAuthorizationManager
+ * 从数据库动态读取 URL→权限映射，实现运行时权限控制。<br>
+ * 优势：修改数据库后无需重启服务即可生效（权限热更新）。</p>
  *
- * <p><b>4. SessionCreationPolicy.STATELESS</b><br>
- * 明确告诉 Spring Security 不要创建或使用 HTTP Session。
- * 每个请求必须携带 JWT Token，服务端不依赖 Session 保持登录状态。</p>
+ * <p><b>4. 授权规则优先级</b><br>
+ * - requestMatchers("/h2-console/**").permitAll() — 最先匹配<br>
+ * - requestMatchers("/api/v1/auth/**").permitAll() — 认证接口<br>
+ * - anyRequest().access(dynamicAuthManager) — 其余走动态鉴权<br>
+ * Spring Security 按声明顺序匹配，第一个命中的规则生效。</p>
  *
  * <p><b>5. exceptionHandling</b><br>
  * - authenticationEntryPoint：Filter 层的 401 异常处理（未认证）<br>
@@ -49,6 +52,7 @@ public class SecurityConfig {
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
     private final JwtAccessDeniedHandler jwtAccessDeniedHandler;
+    private final DynamicAuthorizationManager dynamicAuthorizationManager;
 
     /**
      * BCrypt 密码编码器
@@ -77,7 +81,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/h2-console/**").permitAll()  // H2 数据库控制台（仅 dev 环境）
                 .requestMatchers("/api/v1/auth/**").permitAll() // 登录/注册/刷新 Token 接口
-                .anyRequest().authenticated()                    // 其他接口必须携带有效 JWT
+                .anyRequest().access(dynamicAuthorizationManager) // 动态 RBAC 鉴权：从数据库读取 URL→权限映射
             )
             // 异常处理：Filter 层的 401/403 返回 JSON（@RestControllerAdvice 管不到 Filter 层）
             .exceptionHandling(ex -> ex

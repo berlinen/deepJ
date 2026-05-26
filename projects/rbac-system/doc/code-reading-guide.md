@@ -14,15 +14,19 @@ src/main/java/com/deepjava/rbacsystem/
 │   ├── SecurityConfig.java       ← Spring Security 完整配置（JWT + 异常处理）
 │   ├── MybatisPlusConfig.java    ← MP 插件链注册
 │   └── AuditingMetaObjectHandler.java ← 审计字段自动填充
-├── security/                     ← 安全层（模块三）
+├── security/                     ← 安全层（模块三 & 四）
 │   ├── JwtUtils.java             ← JWT 生成/解析/验证工具类
 │   ├── JwtAuthenticationFilter.java ← OncePerRequestFilter，解析 Token
 │   ├── JwtAuthenticationEntryPoint.java ← Filter 层 401 异常处理
-│   └── JwtAccessDeniedHandler.java    ← Filter 层 403 异常处理
-├── controller/                   ← REST API（模块三）
-│   └── AuthController.java       ← 登录/刷新/退出
-├── service/                      ← 业务层（模块三）
-│   └── AuthService.java          ← 登录/刷新/退出业务逻辑
+│   ├── JwtAccessDeniedHandler.java    ← Filter 层 403 异常处理
+│   └── DynamicAuthorizationManager.java ← 动态 RBAC 鉴权（模块四）
+├── controller/                   ← REST API
+│   ├── AuthController.java       ← 登录/刷新/退出
+│   └── UserController.java       ← 用户管理（演示动态鉴权）
+├── service/                      ← 业务层
+│   ├── AuthService.java          ← 登录/刷新/退出业务逻辑
+│   ├── PermissionCacheService.java ← URL→权限映射缓存（模块四）
+│   └── UserPermissionService.java ← 用户权限查询+缓存（模块四）
 ├── dto/                          ← 数据传输对象（模块三）
 │   ├── LoginRequest.java         ← 登录请求 DTO
 │   ├── LoginResponse.java        ← 登录响应 DTO（双 Token）
@@ -49,6 +53,7 @@ src/main/java/com/deepjava/rbacsystem/
 src/test/java/com/deepjava/rbacsystem/
 ├── RbacInfrastructureIntegrationTest.java ← 集成测试（14 项）
 ├── security/JwtUtilsTest.java             ← JwtUtils 单元测试（11 项）
+├── security/DynamicAuthorizationTest.java  ← 动态鉴权集成测试（16 项）
 ├── controller/AuthControllerTest.java     ← AuthController 集成测试（8 项）
 └── common/ResultTest.java                 ← Result 单元测试（6 项）
 
