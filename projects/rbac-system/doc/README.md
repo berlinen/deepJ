@@ -7,6 +7,7 @@
 | **[what-to-learn.md](./what-to-learn.md)** | **学习清单：你要学什么、怎么理解、怎么验证掌握（建议先看这个）** |
 | [code-reading-guide.md](./code-reading-guide.md) | 代码阅读指南：知识点↔代码映射、按文件学习要点、面试考点清单 |
 | [module1-2-learning.md](./module1-2-learning.md) | 模块一 & 二学习笔记：需求背景、架构思路、核心原理、面试延伸、练习 |
+| [module3-learning.md](./module3-learning.md) | 模块三学习笔记：JWT 认证体系、双 Token 机制、Filter 异常处理、面试延伸、练习 |
 
 ## 关联资料
 

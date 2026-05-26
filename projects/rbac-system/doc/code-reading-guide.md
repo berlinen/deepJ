@@ -11,9 +11,22 @@
 src/main/java/com/deepjava/rbacsystem/
 ├── RbacSystemApplication.java    ← @SpringBootApplication 入口
 ├── config/                       ← Spring 配置（IOC + Boot 自动配置）
-│   ├── SecurityConfig.java       ← Spring Security 最小配置
+│   ├── SecurityConfig.java       ← Spring Security 完整配置（JWT + 异常处理）
 │   ├── MybatisPlusConfig.java    ← MP 插件链注册
 │   └── AuditingMetaObjectHandler.java ← 审计字段自动填充
+├── security/                     ← 安全层（模块三）
+│   ├── JwtUtils.java             ← JWT 生成/解析/验证工具类
+│   ├── JwtAuthenticationFilter.java ← OncePerRequestFilter，解析 Token
+│   ├── JwtAuthenticationEntryPoint.java ← Filter 层 401 异常处理
+│   └── JwtAccessDeniedHandler.java    ← Filter 层 403 异常处理
+├── controller/                   ← REST API（模块三）
+│   └── AuthController.java       ← 登录/刷新/退出
+├── service/                      ← 业务层（模块三）
+│   └── AuthService.java          ← 登录/刷新/退出业务逻辑
+├── dto/                          ← 数据传输对象（模块三）
+│   ├── LoginRequest.java         ← 登录请求 DTO
+│   ├── LoginResponse.java        ← 登录响应 DTO（双 Token）
+│   └── RefreshRequest.java       ← 刷新 Token 请求 DTO
 ├── entity/                       ← 数据实体（MyBatis-Plus）
 │   ├── BaseEntity.java           ← 审计 + 乐观锁 + 逻辑删除基类
 │   ├── SysUser.java              ← 用户实体
@@ -34,7 +47,9 @@ src/main/java/com/deepjava/rbacsystem/
     └── GlobalExceptionHandler.java ← 全局异常处理
 
 src/test/java/com/deepjava/rbacsystem/
-├── RbacInfrastructureIntegrationTest.java ← 集成测试（20 项）
+├── RbacInfrastructureIntegrationTest.java ← 集成测试（14 项）
+├── security/JwtUtilsTest.java             ← JwtUtils 单元测试（11 项）
+├── controller/AuthControllerTest.java     ← AuthController 集成测试（8 项）
 └── common/ResultTest.java                 ← Result 单元测试（6 项）
 
 src/main/resources/
@@ -55,23 +70,94 @@ src/main/resources/
 | AOP | `../../docs/interview/spring/java-spring-02-aop.md` | `GlobalExceptionHandler` (@RestControllerAdvice)、后续 `@PreAuthorize` | 代理模式、切面、通知类型 |
 | Boot 自动配置 | `../../docs/interview/spring/java-spring-03-boot-autoconfig.md` | `RbacSystemApplication` @SpringBootApplication、MP Starter | 条件装配、Starter 机制 |
 | MVC 接口规范 | `../../docs/interview/spring/java-spring-04-mvc-api.md` | `Result<T>`、`ErrorCode`、`GlobalExceptionHandler` | 统一响应、全局异常、参数校验 |
-| Security + JWT | `../../docs/interview/spring/java-spring-05-security-jwt.md` | `SecurityConfig`（已有）、JwtFilter（后续） | 认证链路、CSRF、STATELESS |
+| Security + JWT | `../../docs/interview/spring/java-spring-05-security-jwt.md` | `SecurityConfig` + `JwtUtils` + `JwtAuthenticationFilter` + `JwtAuthenticationEntryPoint` + `JwtAccessDeniedHandler` + `AuthService` | 认证链路、双 Token、Filter 异常处理、CSRF、STATELESS |
 | MyBatis-Plus | `../../docs/interview/spring/java-spring-06-mybatis-plus.md` | `BaseEntity`、Mapper、`MybatisPlusConfig`、`AuditingMetaObjectHandler` | BaseMapper、逻辑删除、乐观锁、自动填充 |
 
 ---
 
 ## 三、按文件的学习要点速查
 
+### security/ — JWT 认证核心（模块三新增）
+
+#### JwtUtils.java（学 JWT 生成/解析/验证）
+- **学什么**：JWT 结构、双 Token 机制、HS256 签名、密钥管理
+- **面试对应**：面试题 2（JWT vs Session）、面试题 2 追问（双 Token）
+- **代码看点**：
+  1. `generateAccessToken()` — Jwts.builder() 签发，sub=userId, claim(username/roles/type)
+  2. `generateRefreshToken()` — UUID 代替 JWT，可控失效
+  3. `parseToken()` — Jwts.parser().verifyWith().build().parseSignedClaims()
+  4. `validateToken()` — try-catch 包装，返回 boolean
+  5. `getSigningKey()` — Keys.hmacShaKeyFor()，密钥 ≥ 32 字节
+  6. `${JWT_SECRET:默认值}` — 生产环境通过环境变量注入
+
+#### JwtAuthenticationFilter.java（学 OncePerRequestFilter + SecurityContext）
+- **学什么**：OncePerRequestFilter、Token 解析流程、SecurityContext 注入
+- **面试对应**：面试题 1（认证流程）、SecurityContext 线程安全
+- **代码看点**：
+  1. `doFilterInternal()` — resolveToken → validateToken → parseToken → 构建 Authentication → setAuthentication
+  2. `resolveToken()` — 从 Authorization Header 取 "Bearer xxxxx"
+  3. `UsernamePasswordAuthenticationToken(userId, null, authorities)` — 三参数构造器 = 已认证
+  4. 为什么不查数据库？→ JWT 自包含，减少 DB 压力
+
+#### JwtAuthenticationEntryPoint.java（学 Filter 层 401 异常处理）
+- **学什么**：AuthenticationEntryPoint 接口、为什么 @RestControllerAdvice 管不到 Filter 层
+- **面试对应**：面试题追问（Filter 层 vs Controller 层异常处理）
+- **代码看点**：
+  1. `commence()` — 设置 HTTP 401 + 返回 JSON Result
+  2. 前后端分离项目不重定向登录页，返回 JSON 让前端决定行为
+
+#### JwtAccessDeniedHandler.java（学 Filter 层 403 异常处理）
+- **学什么**：AccessDeniedHandler 接口、401 vs 403 的触发场景
+- **面试对应**：面试题追问（权限不足的处理）
+- **代码看点**：
+  1. `handle()` — 设置 HTTP 403 + 返回 JSON Result
+  2. 401 = 未认证（没 Token），403 = 已认证但无权限
+
+### service/ — 业务层（模块三新增）
+
+#### AuthService.java（学登录/刷新/退出业务逻辑）
+- **学什么**：登录 5 步流程、防用户名枚举攻击、Refresh Token 存储、JWT 密钥管理
+- **面试对应**：面试题 1（认证流程）、面试题 2 追问（双 Token 刷新）
+- **代码看点**：
+  1. `login()` — 查用户 → 验密码 → 检查状态 → 查权限 → 生成双 Token
+  2. 防用户名枚举：`user == null || !matches()` 统一返回 INVALID_CREDENTIALS
+  3. `refreshTokenStore` — ConcurrentHashMap 替代 Redis（开发环境）
+  4. `refresh()` — 遍历 Map 找 userId，生产环境用 Redis 双向索引 O(1)
+  5. `logout()` — 删除 Refresh Token，Access Token 过期前仍有效
+
+### controller/ — REST API（模块三新增）
+
+#### AuthController.java（学认证 REST API）
+- **学什么**：RESTful API 设计、@Valid 校验、SecurityContext 获取用户
+- **面试对应**：面试题 3（@PreAuthorize vs @Secured）前置知识
+- **代码看点**：
+  1. `POST /api/v1/auth/login` — @Valid @RequestBody 触发 JSR 380 校验
+  2. `POST /api/v1/auth/refresh` — 用 Refresh Token 换新 Token
+  3. `POST /api/v1/auth/logout` — 从 SecurityContext 获取 userId
+  4. `auth.getPrincipal() instanceof Long userId` — Java 21 模式匹配
+
+### dto/ — 数据传输对象（模块三新增）
+
+#### LoginRequest / LoginResponse / RefreshRequest（学 DTO 设计）
+- **学什么**：DTO 与 Entity 分离、@NotBlank 校验、双 Token 响应设计
+- **代码看点**：
+  1. LoginRequest — @NotBlank + @Valid 校验用户名密码
+  2. LoginResponse — accessToken + refreshToken + tokenType + expiresIn
+  3. RefreshRequest — 只需 refreshToken 字段
+  4. DTO ≠ Entity：API 层数据传输 vs 数据库映射，分离后互不影响
+
 ### config/ — Spring 配置层
 
-#### SecurityConfig.java（学 Security + JWT）
-- **学什么**：SecurityFilterChain Bean 配置、CSRF 禁用原因、STATELESS 模式、BCryptPasswordEncoder
+#### SecurityConfig.java（学 Security + JWT 完整配置）
+- **学什么**：SecurityFilterChain Bean 配置、JwtFilter 注册、异常处理、CSRF 禁用、STATELESS
 - **面试对应**：面试题 1（认证流程）、2（JWT vs Session）、4（CSRF）
 - **代码看点**：
   1. `http.csrf(csrf -> csrf.disable())` — 为什么禁用？因为 JWT 不依赖 Cookie
   2. `sessionManagement.sessionCreationPolicy(STATELESS)` — 不创建 Session
-  3. `authorizeHttpRequests` — permitAll vs authenticated 的区别
-  4. `passwordEncoder()` Bean — BCrypt 自动加盐
+  3. `authorizeHttpRequests` — /api/v1/auth/** permitAll，其他 authenticated
+  4. `exceptionHandling` — EntryPoint(401) + AccessDeniedHandler(403)
+  5. `addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)` — JWT Filter 位置
+  6. `passwordEncoder()` Bean — BCrypt 自动加盐
 
 #### MybatisPlusConfig.java（学 MyBatis-Plus 插件）
 - **学什么**：MybatisPlusInterceptor 机制、插件注册顺序、@MapperScan
@@ -158,12 +244,29 @@ src/main/resources/
 ### 测试文件
 
 #### RbacInfrastructureIntegrationTest.java（学集成测试）
-- **学什么**：@SpringBootTest、@Transactional 回滚、@Nested 分组、@DisplayName
+- **学什么**：@SpringBootTest、@AutoConfigureMockMvc、@Transactional 回滚、@Nested 分组、@DisplayName
 - **代码看点**：
   1. SeedDataTests — 验证种子数据
   2. CrudTests — BaseMapper 增删改查 + 分页
   3. AssociationTests — 多表关联查询核心
   4. @Transactional 保证测试间数据隔离
+  5. @AutoConfigureMockMvc — 与其他集成测试共享 Spring 上下文，避免 H2 data.sql 主键冲突
+
+#### JwtUtilsTest.java（学纯 Java 单元测试 + ReflectionTestUtils）
+- **学什么**：ReflectionTestUtils.setField() 注入 @Value 字段、JwtUtils 全方法覆盖
+- **代码看点**：
+  1. 不启动 Spring 容器，直接 new JwtUtils() + 手动注入配置
+  2. Token 生成/解析/验证/过期/篡改 的完整覆盖
+  3. Refresh Token 格式验证（32 位十六进制）
+
+#### AuthControllerTest.java（学 MockMvc 集成测试）
+- **学什么**：MockMvc 模拟 HTTP 请求、验证 Filter 链 + Controller 协作、JSON 断言
+- **代码看点**：
+  1. 登录成功 → jsonPath("$.data.accessToken").isNotEmpty()
+  2. 登录失败 → jsonPath("$.code").value(1005)（防枚举攻击验证）
+  3. 不带 Token → status().isUnauthorized()（Filter 层 401）
+  4. 带 Token → status().isOk()（Filter 链路验证）
+  5. 刷新 Token → 先登录取 refreshToken，再调用 /refresh
 
 #### ResultTest.java（学单元测试）
 - **学什么**：纯 Java 类的单元测试、不需要 Spring 容器、断言写法
@@ -173,30 +276,23 @@ src/main/resources/
 
 ## 四、学习路线建议（基于当前进度）
 
-当前已完成：模块一（项目初始化 + 数据库设计）和模块二（统一基础设施）。
+当前已完成：模块一（项目初始化 + 数据库设计）、模块二（统一基础设施）、模块三（JWT 认证体系）。
 
 ### 下一步要学什么？
 
-1. **模块三：JWT 认证体系**（TARGET 第 6-10 天）
-   - JwtUtils：JWT 生成/解析/验证
-   - JwtAuthenticationFilter：OncePerRequestFilter 拦截请求
-   - AuthService：登录/刷新 Token 服务
-   - 对应面试：Security + JWT 全部面试题
-   - 学习顺序：先看面试文档 `../../docs/interview/spring/java-spring-05-security-jwt.md` → 再写代码
-
-2. **模块四：动态 RBAC 权限控制**（TARGET 第 11-14 天）
+1. **模块四：动态 RBAC 权限控制**（TARGET 第 11-14 天）
    - PermissionCacheService：Redis 缓存权限映射
    - DynamicAuthorizationManager：根据 URL+方法动态鉴权
    - 对应面试：面试题 5（动态权限控制）
    - 学习顺序：先理解 RBAC 链路 → 再看代码 → 最后实现
 
-3. **模块五：API 接口实现**（TARGET 第 15-18 天）
+2. **模块五：API 接口实现**（TARGET 第 15-18 天）
    - Controller 层：RESTful API + @PreAuthorize 鉴权
    - OperationLogAspect：AOP 操作日志
    - DTO 层：Request/Response 对象 + @Valid 校验
    - 对应面试：MVC 接口规范全部面试题 + AOP 事务失效面试题
 
-4. **模块六：测试与优化**（TARGET 第 19-21 天）
+3. **模块六：测试与优化**（TARGET 第 19-21 天）
    - MockMvc 测试 Controller
    - @WithMockUser 模拟认证
    - 接口压测
@@ -213,7 +309,7 @@ src/main/resources/
 具体阅读顺序：
 1. `../../docs/interview/spring/java-spring-06-mybatis-plus.md` → 读 `entity/BaseEntity.java` → 读 `config/MybatisPlusConfig.java` → 跑集成测试
 2. `../../docs/interview/spring/java-spring-04-mvc-api.md` → 读 `common/Result.java` → 读 `common/GlobalExceptionHandler.java` → 跑单元测试
-3. `../../docs/interview/spring/java-spring-05-security-jwt.md` → 读 `config/SecurityConfig.java` → 下一步写 JwtFilter
+3. `../../docs/interview/spring/java-spring-05-security-jwt.md` → 读 `security/JwtUtils.java` → 读 `security/JwtAuthenticationFilter.java` → 读 `service/AuthService.java`
 4. `../../docs/interview/spring/java-spring-01-ioc.md` → 读 `config/` 下所有 @Bean → 理解 IOC 如何管理这些组件
 
 ---
@@ -225,8 +321,12 @@ src/main/resources/
 | IOC 三级缓存解决循环依赖 | ⭐⭐⭐ | 否（纯概念题，用面试文档背） |
 | AOP JDK/CGLIB 代理选择 | ⭐⭐⭐ | 是（@RestControllerAdvice 底层是 AOP） |
 | @Transactional 同类调用失效 | ⭐⭐⭐⭐ | 否（后续 Service 层写事务时验证） |
-| JWT vs Session | ⭐⭐⭐⭐⭐ | 是（SecurityConfig STATELESS） |
+| JWT vs Session | ⭐⭐⭐⭐⭐ | 是（JwtUtils + SecurityConfig STATELESS） |
+| 双 Token 机制 | ⭐⭐⭐⭐⭐ | 是（JwtUtils + AuthService） |
+| OncePerRequestFilter | ⭐⭐⭐⭐ | 是（JwtAuthenticationFilter） |
+| Filter 层异常处理 | ⭐⭐⭐⭐ | 是（AuthenticationEntryPoint + AccessDeniedHandler） |
 | CSRF 为什么禁用 | ⭐⭐⭐ | 是（SecurityConfig csrf.disable） |
+| 防用户名枚举攻击 | ⭐⭐⭐ | 是（AuthService 统一错误码） |
 | 统一响应体设计 | ⭐⭐⭐ | 是（Result<T>） |
 | 全局异常处理 | ⭐⭐⭐⭐ | 是（GlobalExceptionHandler） |
 | MP 逻辑删除原理 | ⭐⭐⭐⭐⭐ | 是（BaseEntity @TableLogic） |

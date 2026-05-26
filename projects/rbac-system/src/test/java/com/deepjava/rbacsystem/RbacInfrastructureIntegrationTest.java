@@ -14,6 +14,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
@@ -48,6 +49,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * 企业实践：先写测试再写代码（TDD），测试要覆盖正常路径 + 异常路径。</p>
  */
 @SpringBootTest
+@AutoConfigureMockMvc   // 与 AuthControllerTest 共享同一 Spring 上下文，避免 H2 内存库 data.sql 主键冲突
 @ActiveProfiles("dev")
 @Transactional
 class RbacInfrastructureIntegrationTest {

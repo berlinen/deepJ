@@ -1,10 +1,10 @@
 # 我要学什么 — RBAC 项目学习清单
 
-> 当前进度：模块一 & 模块二已完成。本文档按"必须掌握 → 面试加分 → 后续扩展"三个层次，列出你需要掌握的每一个知识点。
+> 当前进度：模块一 & 二 & 三已完成。本文档按"必须掌握 → 面试加分 → 后续扩展"三个层次，列出你需要掌握的每一个知识点。
 
 ---
 
-## 一、已落地的知识点（模块一 & 二，必须掌握）
+## 一、已落地的知识点（模块一 & 二 & 三，必须掌握）
 
 ### 1. Spring Boot 项目启动流程
 
@@ -58,10 +58,27 @@
 ### 6. 测试方法
 
 | 学什么 | 怎么理解 | 对应代码 | 怎么验证掌握 |
-|--------|----------|----------|--------------|
+|--------|----------|----------|------------|
 | **集成测试 vs 单元测试** | 集成测试需要 Spring 容器，单元测试不需要 | 两个测试文件 | 能说出两类测试的区别和各自适用场景 |
 | **@Transactional 回滚** | 测试后自动回滚，保证种子数据干净 | `RbacInfrastructureIntegrationTest.java` | 能解释如果不用 @Transactional 会出现什么问题 |
 | **@Nested 分组测试** | JUnit 5 内嵌类，逻辑分组 | `RbacInfrastructureIntegrationTest.java` | 能说明 SeedDataTests / CrudTests / AssociationTests 各验证什么 |
+
+### 7. JWT 认证体系（模块三）
+
+| 学什么 | 怎么理解 | 对应代码 | 怎么验证掌握 |
+|--------|----------|----------|------------|
+| **JWT 结构（Header.Payload.Signature）** | Base64 编码的 Header + Payload + HMAC 签名，Payload 不是加密 | `JwtUtils.java` | 能用 jwt.io 解码一个 Token 并说出每段的作用 |
+| **双 Token 机制** | Access Token 短期 JWT（15min）+ Refresh Token 长期 UUID（7d）+ 存 Redis | `JwtUtils.java` + `AuthService.java` | 能解释为什么 Refresh Token 不做成 JWT |
+| **JwtUtils 生成/解析/验证** | Jwts.builder() 签发、parseSignedClaims() 解析、try-catch 验证 | `JwtUtils.java` | 能说出 Claims 中 sub/username/roles/type 各字段的含义 |
+| **OncePerRequestFilter** | 保证每个请求只执行一次，GenericFilterBean 可能被 forward 重复调用 | `JwtAuthenticationFilter.java` | 能说出和 GenericFilterBean 的区别 |
+| **SecurityContext 注入** | 解析 Token 后构建 UsernamePasswordAuthenticationToken 放入 SecurityContextHolder | `JwtAuthenticationFilter.java` | 能说出三参数构造器（已认证）vs 两参数（未认证）的区别 |
+| **AuthenticationEntryPoint** | Filter 层 401 异常处理，@RestControllerAdvice 管不到 Filter 层 | `JwtAuthenticationEntryPoint.java` | 能画出 Filter 层异常 vs Controller 层异常的处理链路 |
+| **AccessDeniedHandler** | Filter 层 403 异常处理，已认证但无权限时触发 | `JwtAccessDeniedHandler.java` | 能区分 401（未认证）和 403（已认证无权限）的触发场景 |
+| **防用户名枚举攻击** | 用户不存在和密码错误返回同一个错误码（INVALID_CREDENTIALS） | `AuthService.java` 第 72 行 | 能解释为什么不能分别提示"用户不存在"和"密码错误" |
+| **Refresh Token 存储与刷新** | 生产环境存 Redis，开发环境用 ConcurrentHashMap；刷新时双 Token 都更新 | `AuthService.java` | 能解释 Redis 双向索引（正向+反向查找）为什么比遍历 Map 好 |
+| **JWT 密钥管理** | `${JWT_SECRET:默认值}`，生产环境通过环境变量注入，密钥 ≥ 32 字节 | `application.yml` + `JwtUtils.java` | 能解释 HS256 vs RS256 的选择场景 |
+| **@Valid 参数校验** | @NotBlank + @Valid 触发 JSR 380 校验，失败抛 MethodArgumentNotValidException | `LoginRequest.java` + `AuthController.java` | 能说出校验失败后的异常处理链路 |
+| **DTO 与 Entity 分离** | DTO 是 API 层的数据传输对象，Entity 是数据库映射，分离后数据库字段变化不影响 API | `dto/` 目录下 3 个类 | 能解释为什么要分离 |
 
 ---
 
@@ -76,21 +93,25 @@
 | **AOP JDK/CGLIB 选择** | Spring 怎么决定用 JDK 还是 CGLIB 代理？ | `java-spring-02-aop.md` | 能说出有接口用 JDK、无接口用 CGLIB；Boot 默认 CGLIB |
 | **@Transactional 同类调用失效** | 为什么内部调用 this.method() 事务不生效？ | `java-spring-02-aop.md` | 能解释不走代理 → 事务拦截器不执行；能说出 3 种解决方案 |
 | **Spring Boot 自动配置原理** | @SpringBootApplication 做了什么？Starter 怎么生效？ | `java-spring-03-boot-autoconfig.md` | 能说出 @ConditionalOnClass / @ConditionalOnMissingBean 的判断逻辑 |
-| **JWT 结构** | JWT 由哪三部分组成？Token 怎么验证？ | `java-spring-05-security-jwt.md` | 能写出 Header.Payload.Signature 的结构，能解释验签流程 |
+| **Token 黑名单机制** | 退出登录后如何让 JWT 立即失效？ | `java-spring-05-security-jwt.md` | 能说出将 Token jti 存 Redis 黑名单 + Filter 检查的方案 |
+| **SecurityContext 异步传递** | @Async 方法中能获取当前登录用户吗？ | `java-spring-05-security-jwt.md` | 能说出 MODE_INHERITABLETHREADLOCAL 或 TaskDecorator 两种方案 |
 
 ---
 
 ## 三、后续模块要学的内容（还没写代码）
 
-### 模块三：JWT 认证体系（下一步）
+### 模块三：JWT 认证体系（✅ 已完成）
 
-| 要学什么 | 核心概念 | 对应面试 |
+详见 [module3-learning.md](./module3-learning.md)。
+
+| 已学什么 | 核心概念 | 对应面试 |
 |----------|----------|----------|
-| **JwtUtils** | JWT 生成（Jwts.builder）/ 解析（parseSignedClaims）/ 验证 | 面试题 2（JWT vs Session） |
+| **JwtUtils** | JWT 生成/解析/验证，HS256 签名，密钥管理 | 面试题 2（JWT vs Session） |
 | **JwtAuthenticationFilter** | OncePerRequestFilter 拦截请求，从 Header 取 Token，注入 SecurityContext | 面试题 1（认证流程） |
-| **Access Token + Refresh Token 双 Token** | Access 15 分钟短期、Refresh 7 天长期 + 存 Redis | 面试题 2 追问 |
-| **AuthService 登录逻辑** | 查用户 → 验密码 → 查权限 → 生成 Token → 存 Redis | 完整认证链路 |
-| **AuthenticationEntryPoint** | 处理 Filter 层的 401 异常（@RestControllerAdvice 捕获不到） | 面试题追问 |
+| **Access Token + Refresh Token 双 Token** | Access 15min JWT + Refresh 7d UUID + 存 Redis | 面试题 2 追问 |
+| **AuthService** | 登录 5 步流程 + 刷新 + 退出 + 防用户名枚举 | 完整认证链路 |
+| **AuthenticationEntryPoint + AccessDeniedHandler** | Filter 层 401/403 异常返回 JSON | 面试题追问 |
+| **AuthController** | RESTful API 设计 + @Valid 校验 + SecurityContext 获取用户 | MVC 接口规范 |
 
 ### 模块四：动态 RBAC 权限控制
 
@@ -119,7 +140,7 @@
 
 ## 四、自检清单
 
-读完代码后，逐项勾选。**全部能打勾 = 模块一 & 二的学习目标完成。**
+读完代码后，逐项勾选。**全部能打勾 = 模块一 & 二 & 三的学习目标完成。**
 
 - [ ] 能说出 `@SpringBootApplication` 包含哪三个注解，各自干什么
 - [ ] 能画出 RBAC 5 张表的 ER 图，解释每张表的作用
@@ -136,6 +157,15 @@
 - [ ] 能解释 MP 插件注册顺序为什么不能错
 - [ ] 能说出集成测试和单元测试的区别
 - [ ] 能解释 `@Transactional` 在测试中的作用
+- [ ] 能用 jwt.io 解码 Access Token 并说出 Header/Payload/Signature 各段内容
+- [ ] 能解释为什么 Refresh Token 不做成 JWT
+- [ ] 能画出 JwtAuthenticationFilter 的 Token 解析流程（5 步）
+- [ ] 能说出 OncePerRequestFilter 和 GenericFilterBean 的区别
+- [ ] 能解释 AuthenticationEntryPoint 和 @RestControllerAdvice 各自管哪层的异常
+- [ ] 能说出 401（未认证）和 403（已认证无权限）的触发场景
+- [ ] 能解释防用户名枚举攻击为什么重要
+- [ ] 能说出退出登录后 Access Token 为什么还能用及解决方案
+- [ ] 能对比 HS256 和 RS256 的适用场景
 
 ---
 
@@ -146,15 +176,18 @@
   1. 读 schema.sql → 理解 5 张表
   2. 读 BaseEntity.java → 理解审计 + 乐观锁 + 逻辑删除
   3. 读 5 个 Mapper → 理解 BaseMapper 零 SQL CRUD
-  4. 跑 mvn test → 看测试通过，建立信心
+  4. 读 JwtUtils.java → 理解 Token 生成/解析/验证
+  5. 读 JwtAuthenticationFilter.java → 理解请求认证链路
+  6. 跑 mvn test → 看测试通过，建立信心
 
 第 2 轮：理解"为什么这么做"
   1. 读 code-reading-guide.md → 知识点↔代码映射
-  2. 读 module1-2-learning.md → 核心原理
-  3. 读面试文档 → 对照代码理解面试题
+  2. 读 module1-2-learning.md → 模块一二核心原理
+  3. 读 module3-learning.md → 模块三核心原理（双 Token、Filter 异常处理等）
+  4. 读面试文档 → 对照代码理解面试题
 
 第 3 轮：验证掌握
   1. 对着自检清单逐项确认
-  2. 做练习（module1-2-learning.md 末尾的 5 个练习）
-  3. 准备进入模块三（JWT 认证体系）
+  2. 做练习（module1-2-learning.md + module3-learning.md 末尾的练习）
+  3. 准备进入模块四（动态 RBAC 权限控制）
 ```

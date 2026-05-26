@@ -34,6 +34,21 @@
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
 
+        <!-- ======================== JWT ======================== -->
+        <!-- jjwt-api：编译期接口，jjwt-impl/jjwt-jackson：运行期实现 -->
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-impl</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-jackson</artifactId>
+        </dependency>
+
         <!-- ======================== MyBatis-Plus ======================== -->
         <dependency>
             <groupId>com.baomidou</groupId>

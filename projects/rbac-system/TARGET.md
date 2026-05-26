@@ -604,7 +604,7 @@ class UserControllerTest {
 ## 完成标准（自测 Checklist）
 
 - [x] 数据库 5 张表设计完成，索引合理，有注释
-- [ ] Spring Security + JWT 认证链路完整（登录 → Token → 鉴权 → 刷新 → 退出）
+- [x] Spring Security + JWT 认证链路完整（登录 → Token → 鉴权 → 刷新 → 退出）
 - [ ] 动态权限：修改数据库权限配置后，无需重启即生效
 - [ ] Redis 缓存权限数据，命中率可验证
 - [x] RESTful API 符合规范，统一响应格式
@@ -614,14 +614,15 @@ class UserControllerTest {
 
 ### 进度记录
 
-- 2026-05-25：完成模块一（项目初始化 + 数据库设计）和模块二（统一基础设施）。
-  - 数据库：5 张核心表（sys_user/sys_role/sys_permission/sys_user_role/sys_role_permission），索引 + 唯一约束
-  - 实体层：BaseEntity（审计 + 乐观锁 + 逻辑删除）+ 5 个实体类
-  - Mapper 层：5 个 Mapper 接口（UserMapper 含多表关联查询）
-  - 通用层：Result<T> 统一响应、ErrorCode 枚举、BusinessException、GlobalExceptionHandler
-  - 配置：MybatisPlusConfig（分页 + 乐观锁）、AuditingMetaObjectHandler（审计字段自动填充）、SecurityConfig（最小配置）
-  - 环境：H2 开发环境 + schema.sql/data.sql 种子数据
-  - 测试：20 项测试全部通过（种子数据验证 + CRUD + 多表关联 + BCrypt + Result 单元测试）
+- 2026-05-26：完成模块三（JWT 认证体系）
+  - 安全层：JwtUtils（Token 生成/解析/验证）、JwtAuthenticationFilter（OncePerRequestFilter）
+  - 异常处理：JwtAuthenticationEntryPoint（401）、JwtAccessDeniedHandler（403）
+  - 业务层：AuthService（登录/刷新/退出 + 防用户名枚举攻击）、AuthController（REST API）
+  - DTO 层：LoginRequest、LoginResponse、RefreshRequest
+  - 配置：SecurityConfig 更新（注册 JwtFilter + EntryPoint + AccessDeniedHandler）
+  - 依赖：jjwt-api 0.12.5 + jjwt-impl + jjwt-jackson
+  - 测试：11 项 JwtUtils 单元测试 + 8 项 AuthController 集成测试，全部通过
+  - 修复：Spring 上下文共享问题（@AutoConfigureMockMvc 统一注解）
 
 ---
 
