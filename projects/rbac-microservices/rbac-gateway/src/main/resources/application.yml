@@ -1,0 +1,56 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: rbac-gateway
+  cloud:
+    # ============================================================
+    # Gateway 路由配置 — 定义请求到哪个微服务
+    # ============================================================
+    gateway:
+      routes:
+        # 认证服务路由：/api/v1/auth/** → auth-service
+        - id: auth-service
+          # lb:// = Load Balanced，通过 Nacos 服务发现找到 auth-service 实例
+          # 开发模式用静态 URL（无需 Nacos）；生产环境改为 lb://auth-service（通过 Nacos 负载均衡）
+          uri: ${AUTH_SERVICE_URI:http://localhost:8081}
+          predicates:
+            - Path=/api/v1/auth/**
+        # 用户服务路由：/api/v1/users/** → user-service
+        - id: user-service-users
+          uri: ${USER_SERVICE_URI:http://localhost:8082}
+          predicates:
+            - Path=/api/v1/users/**
+        # 用户服务路由：/api/v1/roles/** → user-service
+        - id: user-service-roles
+          uri: ${USER_SERVICE_URI:http://localhost:8082}
+          predicates:
+            - Path=/api/v1/roles/**
+      # 全局跨域配置（开发环境允许前端跨域访问）
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins: "*"
+            allowedMethods: "*"
+            allowedHeaders: "*"
+    # ============================================================
+    # Nacos 服务发现（生产环境启用，开发用静态 URL 无需 Nacos）
+    nacos:
+      discovery:
+        enabled: false
+        # server-addr: ${NACOS_ADDR:localhost:8848}
+        # namespace: public
+
+# ============================================================
+# JWT 配置 — 与 auth-service 共用同一个密钥
+# ============================================================
+# Gateway 用 JwtUtils 校验 Token，密钥必须与签发时一致
+jwt:
+  secret: ${JWT_SECRET:deepjava-learning-secret-key-change-me-32bytes}
+  access-token-expire: 900
+  refresh-token-expire: 604800
+
+logging:
+  level:
+    com.deepjava.rbac.gateway: DEBUG

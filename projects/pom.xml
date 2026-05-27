@@ -14,6 +14,7 @@
 
     <modules>
         <module>rbac-system</module>
+        <module>rbac-microservices</module>
         <module>mall-system</module>
         <module>sec-kill</module>
         <module>im-system</module>

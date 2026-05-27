@@ -1,0 +1,44 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: user-service
+  profiles:
+    active: dev
+  # Redis 配置 — 与 auth-service 共享同一个 Redis 实例
+  # 但使用不同的 Key 前缀（rbac:user_perms: / rbac:perm:）避免冲突
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:passwrod}
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+          max-wait: -1ms
+  # Nacos 服务发现（生产环境启用，开发模式无需 Nacos）
+  cloud:
+    nacos:
+      discovery:
+        enabled: false
+        # server-addr: ${NACOS_ADDR:localhost:8848}
+        # namespace: ${NACOS_NAMESPACE:}
+
+# MyBatis-Plus 全局配置
+mybatis-plus:
+  global-config:
+    db-config:
+      id-type: auto
+      logic-delete-field: isDeleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+  configuration:
+    map-underscore-to-camel-case: true
+
+# 日志级别
+logging:
+  level:
+    com.deepjava.rbac.user: DEBUG
