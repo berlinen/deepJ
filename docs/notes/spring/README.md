@@ -17,6 +17,7 @@
 | [2026-05-25-rbac-jwt-auth-rbac-learning.md](./2026-05-25-rbac-jwt-auth-rbac-learning.md) | RBAC 项目：JWT 认证 + 动态 RBAC 鉴权 + RESTful API + AOP 日志（模块三 ~ 五） |
 | [2026-05-25-rbac-testing-optimization.md](./2026-05-25-rbac-testing-optimization.md) | RBAC 项目：测试与优化（Service 单元测试 + 权限热更新 + 操作日志验证，105 项测试） |
 | [2026-05-26-rbac-redis-integration.md](./2026-05-26-rbac-redis-integration.md) | RBAC 项目：Redis 缓存集成（RedisTemplate 序列化、Cache Aside、双向索引、Key 设计、穿透/击穿/雪崩） |
+| [2026-05-27-rbac-microservices-learning.md](./2026-05-27-rbac-microservices-learning.md) | RBAC 项目：微服务架构拆分（Spring Cloud Gateway + Auth/User 服务拆分 + Header 透传 + Nacos 预留） |
 | [2026-05-25-rbac-code-reading-and-learning-guide.md](./2026-05-25-rbac-code-reading-and-learning-guide.md) | RBAC 代码阅读指南 + Spring 学习内容总结（知识点↔代码映射） |
 
 ## 关联
