@@ -26,7 +26,7 @@ class OperationLogAspectTest {
 
         assertEquals("ORDER-A-100-2", result);
         assertEquals(1, sink.entries().size());
-        OperationLogEntry entry = sink.entries().getFirst();
+        OperationLogEntry entry = sink.entries().get(0);
         assertEquals("mentor", entry.operator());
         assertEquals("DemoService.createOrder", entry.method());
         assertEquals(List.of("A-100", 2), entry.arguments());
@@ -45,7 +45,7 @@ class OperationLogAspectTest {
         proxied.sync("u-1");
 
         assertEquals(1, sink.entries().size());
-        assertEquals("InterfaceOnlyService.sync", sink.entries().getFirst().method());
+        assertEquals("InterfaceOnlyService.sync", sink.entries().get(0).method());
     }
 
     interface DemoService {
