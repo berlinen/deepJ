@@ -65,7 +65,7 @@ public class SlowSqlInterceptor implements Interceptor {
         SlowSqlEntry entry = new SlowSqlEntry(sql, String.valueOf(parameter), elapsedMs);
         recentEntries.add(entry);
         if (recentEntries.size() > 100) {
-            recentEntries.removeFirst();
+            recentEntries.remove(0);
         }
         log.warn("[SlowSQL] {}ms | {} | params={}", elapsedMs, sql, parameter);
     }
