@@ -46,9 +46,9 @@
     <!-- 子模块可直接使用 ${xxx.version} 引用 -->
     <properties>
         <!-- Java 编译版本 -->
-        <java.version>21</java.version>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
+        <java.version>17</java.version>
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
         <!-- 项目编码统一 UTF-8 -->
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
@@ -136,7 +136,7 @@
                     <artifactId>maven-compiler-plugin</artifactId>
                     <version>3.13.0</version>
                     <configuration>
-                        <release>21</release>
+                        <release>17</release>
                         <encoding>UTF-8</encoding>
                         <!-- 保留方法参数名，Spring 6.1+ 构造器注入必须 -->
                         <parameters>true</parameters>
