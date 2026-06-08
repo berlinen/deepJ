@@ -103,7 +103,7 @@ class MybatisPlusLearningTest {
                         .like(SysUser::getEmail, "example.com")
                         .orderByDesc(SysUser::getId));
         assertTrue(users.size() >= 3);
-        assertTrue(users.getFirst().getId() > users.getLast().getId());
+        assertTrue(users.get(0).getId() > users.get(users.size() - 1).getId());
     }
 
     @Test
