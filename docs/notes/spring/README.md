@@ -23,6 +23,8 @@
 | [2026-06-01-rbac-security-jwt-learning.md](./2026-06-01-rbac-security-jwt-learning.md) | RBAC 第 4 步：SecurityConfig + JWT 双 Token + Filter 链路 + 401/403 处理 + 动态 RBAC 鉴权 |
 | [2026-06-01-rbac-service-api-aop-learning.md](./2026-06-01-rbac-service-api-aop-learning.md) | RBAC 第 5 步：DTO/VO 分层 + Service 事务 + RESTful API + AOP 操作日志 |
 | [2026-06-01-rbac-testing-optimization-learning.md](./2026-06-01-rbac-testing-optimization-learning.md) | RBAC 第 6 步：单元测试(Mockito) + 集成测试(MockMvc) + 动态 RBAC + 权限热更新 + AOP 日志验证 |
+| [2026-06-01-rbac-one-page-summary.md](./2026-06-01-rbac-one-page-summary.md) | RBAC 一页纸总览（面试速查）：请求全链路 / 6 层速查 / JWT 双 Token / 缓存策略 / Top 10 面试题 |
+| [2026-06-01-nacos-learning.md](./2026-06-01-nacos-learning.md) | Nacos：注册中心 + 配置中心（临时/持久实例、Namespace 隔离、动态刷新、2.x gRPC 架构、面试题） |
 
 ## 关联
 
