@@ -25,6 +25,7 @@
 | [2026-06-01-rbac-testing-optimization-learning.md](./2026-06-01-rbac-testing-optimization-learning.md) | RBAC 第 6 步：单元测试(Mockito) + 集成测试(MockMvc) + 动态 RBAC + 权限热更新 + AOP 日志验证 |
 | [2026-06-01-rbac-one-page-summary.md](./2026-06-01-rbac-one-page-summary.md) | RBAC 一页纸总览（面试速查）：请求全链路 / 6 层速查 / JWT 双 Token / 缓存策略 / Top 10 面试题 |
 | [2026-06-01-nacos-learning.md](./2026-06-01-nacos-learning.md) | Nacos：注册中心 + 配置中心（临时/持久实例、Namespace 隔离、动态刷新、2.x gRPC 架构、面试题） |
+| [2026-06-01-gateway-learning.md](./2026-06-01-gateway-learning.md) | Spring Cloud Gateway：路由/断言/过滤器、全局鉴权 Filter、跨域、限流、Nacos 集成、面试题 |
 
 ## 关联
 
