@@ -11,7 +11,7 @@ public final class GenericEx {
     public static <T> T first(List<? extends T> list) {
         Objects.requireNonNull(list, "list must not be null");
         if(list.isEmpty()) throw new IllegalArgumentException("list must not be empty");
-        return list.getFirst();
+        return list.get(0);
     }
 
     public static <T> void add(List<? super T> list, T v) {
