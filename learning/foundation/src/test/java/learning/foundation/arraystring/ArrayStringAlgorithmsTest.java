@@ -38,7 +38,7 @@ class ArrayStringAlgorithmsTest {
     @Test
     void first_non_repeating_char_should_work() {
         assertEquals(Optional.of('w'), ArrayStringAlgorithms.firstNonRepeatingChar("swiss"));
-        assertEquals(Optional.of('a'), ArrayStringAlgorithms.firstNonRepeatingChar("aabbcddee"));
+        assertEquals(Optional.of('c'), ArrayStringAlgorithms.firstNonRepeatingChar("aabbcddee"));
         assertEquals(Optional.empty(), ArrayStringAlgorithms.firstNonRepeatingChar("aabbcc"));
         assertEquals(Optional.empty(), ArrayStringAlgorithms.firstNonRepeatingChar(""));
     }
@@ -71,4 +71,3 @@ class ArrayStringAlgorithmsTest {
         assertThrows(IllegalArgumentException.class, () -> ArrayStringAlgorithms.rotateClockwise90(new int[][]{{1}, {2, 3}}));
     }
 }
-
