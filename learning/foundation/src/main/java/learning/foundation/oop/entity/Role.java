@@ -1,17 +1,23 @@
 package learning.foundation.oop.entity;
 
 import java.time.Instant;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * 角色实体（RBAC 练习）。
  */
 public final class Role extends BaseEntity {
     private final String name;
+    private final Set<Permission> permissions;
 
     private Role(Builder builder) {
         super(builder.id, builder.createTime, builder.updateTime, builder.deleted);
-        this.name = Objects.requireNonNull(builder.name, "name must not be null");
+        this.name = requireText(builder.name, "name");
+        this.permissions = immutablePermissions(builder.permissions);
     }
 
     /**
@@ -19,6 +25,29 @@ public final class Role extends BaseEntity {
      */
     public String getName() {
         return name;
+    }
+
+    /**
+     * @return 角色拥有的权限集合（只读）
+     */
+    public Set<Permission> getPermissions() {
+        return permissions;
+    }
+
+    /**
+     * 判断角色是否拥有指定权限码。
+     *
+     * @param permissionCode 权限码
+     * @return 是否拥有
+     */
+    public boolean hasPermission(String permissionCode) {
+        String expectedCode = requireText(permissionCode, "permissionCode");
+        for (Permission permission : permissions) {
+            if (permission.getCode().equals(expectedCode)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -37,6 +66,7 @@ public final class Role extends BaseEntity {
         private Instant updateTime;
         private boolean deleted;
         private String name;
+        private final Set<Permission> permissions = new LinkedHashSet<>();
 
         private Builder() {}
 
@@ -86,6 +116,29 @@ public final class Role extends BaseEntity {
         }
 
         /**
+         * 批量设置权限集合。Builder 内部会做去重与防御性拷贝。
+         *
+         * @param permissions 权限集合
+         * @return builder
+         */
+        public Builder permissions(Collection<Permission> permissions) {
+            Objects.requireNonNull(permissions, "permissions must not be null");
+            permissions.forEach(this::addPermission);
+            return this;
+        }
+
+        /**
+         * 添加单个权限。
+         *
+         * @param permission 权限
+         * @return builder
+         */
+        public Builder addPermission(Permission permission) {
+            this.permissions.add(Objects.requireNonNull(permission, "permission must not be null"));
+            return this;
+        }
+
+        /**
          * @return role
          */
         public Role build() {
@@ -94,5 +147,17 @@ public final class Role extends BaseEntity {
             return new Role(this);
         }
     }
-}
 
+    private static Set<Permission> immutablePermissions(Set<Permission> permissions) {
+        return Collections.unmodifiableSet(new LinkedHashSet<>(permissions));
+    }
+
+    @Override
+    public String toString() {
+        return "Role{" +
+                baseSummary() +
+                ", name='" + name + '\'' +
+                ", permissionsCount=" + permissions.size() +
+                '}';
+    }
+}
