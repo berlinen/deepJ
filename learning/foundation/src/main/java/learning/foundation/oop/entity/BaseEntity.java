@@ -30,10 +30,25 @@ public abstract class BaseEntity {
      * @param deleted    是否软删除
      */
     protected BaseEntity(String id, Instant createTime, Instant updateTime, boolean deleted) {
-        this.id = Objects.requireNonNull(id, "id must not be null");
+        this.id = requireText(id, "id");
         this.createTime = Objects.requireNonNull(createTime, "createTime must not be null");
         this.updateTime = Objects.requireNonNull(updateTime, "updateTime must not be null");
         this.deleted = deleted;
+    }
+
+    /**
+     * 复用的文本参数校验。
+     *
+     * @param value 字段值
+     * @param fieldName 字段名
+     * @return 原值
+     */
+    protected static String requireText(String value, String fieldName) {
+        Objects.requireNonNull(value, fieldName + " must not be null");
+        if (value.isBlank()) {
+            throw new IllegalArgumentException(fieldName + " must not be blank");
+        }
+        return value;
     }
 
     /**
@@ -64,6 +79,16 @@ public abstract class BaseEntity {
         return deleted;
     }
 
+    /**
+     * @return 便于子类复用的基础字段摘要
+     */
+    protected final String baseSummary() {
+        return "id='" + id + '\'' +
+                ", createTime=" + createTime +
+                ", updateTime=" + updateTime +
+                ", deleted=" + deleted;
+    }
+
     @Override
     public final boolean equals(Object o) {
         // 自反性
@@ -85,12 +110,7 @@ public abstract class BaseEntity {
 
     @Override
     public String toString() {
-        return "BaseEntity{" +
-                "id='" + id + '\'' +
-                ", createTime=" + createTime +
-                ", updateTime=" + updateTime +
-                ", deleted=" + deleted +
-                '}';
+        return getClass().getSimpleName() + '{' + baseSummary() + '}';
     }
 
 }
