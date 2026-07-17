@@ -115,6 +115,71 @@
 - **通知框架骨架**：`NotificationChannel` + `AbstractNotification` + 具体实现
   - 讲清：为什么接口定义能力、抽象类放模板流程、如何扩展新渠道不改旧代码（OCP）。
 
+---
+
+## 6. 为什么 RBAC 领域模型里 `User`、`Role`、`Permission` 要用组合，不用继承？
+
+**答：**
+
+- 因为三者之间是 **has-a** 关系，不是 **is-a** 关系。
+- `User` 拥有多个 `Role`，`Role` 拥有多个 `Permission`，这是对象组合。
+- 如果误用继承，比如让 `AdminUser extends Role` 或 `Role extends Permission`，模型会立刻混乱，因为“用户不是角色，角色也不是权限”。
+
+**工程表达：**
+
+- 继承适合稳定类型层级，例如 `BaseEntity -> User/Role/Permission`
+- 组合适合业务关系装配，例如 `User.roles`、`Role.permissions`
+
+**面试加分点：**
+
+- 组合优于继承不是说“永远不要继承”，而是说当复用诉求不是纯粹的 is-a 时，组合更抗变化。
+
+---
+
+## 7. Builder 模式在实体建模里解决了什么问题？为什么不用满参构造？
+
+**答：**
+
+Builder 主要解决 3 个问题：
+
+1. **参数太多，可读性差**
+   - `new User(id, createTime, updateTime, deleted, username, displayName, roles)` 可读性很差
+2. **存在可选参数和默认值**
+   - 例如 `createTime/updateTime` 可以默认补齐
+3. **避免重载构造器爆炸**
+   - 字段一多就会出现很多构造器组合，维护成本高
+
+**工程实践：**
+
+- Builder 里仍然要做不变式校验，不能因为用了 Builder 就放松校验
+- 对集合字段要做防御性拷贝，避免外部继续修改
+
+---
+
+## 8. 为什么实体类对外返回只读集合？防御性拷贝是在防什么？
+
+**答：**
+
+防的是“外部代码绕过对象边界，直接篡改内部状态”。
+
+比如：
+
+```java
+Set<Role> roles = new HashSet<>();
+roles.add(adminRole);
+User user = User.builder().roles(roles).build();
+roles.clear();
+```
+
+如果实体内部直接持有外部传入的 `roles`，`roles.clear()` 会把 `user` 的状态一起清空。
+
+所以工程上通常做两层保护：
+
+1. **构建时拷贝**
+2. **对外返回只读视图或不可变集合**
+
+这能保证对象边界稳定，调试和推理都更容易。
+
 # Java 基础 · 模块三：面向对象 OOP（面试）
 
 来源：`learning/foundation/TARGET.md` 模块三（第 4-7 天，核心重点）。
@@ -231,4 +296,3 @@
   - 讲清：为什么 BaseEntity 用抽象类、为什么 equals/hashCode 基于业务 ID、为什么 Builder。
 - **通知框架骨架**：`NotificationChannel` + `AbstractNotification` + 具体实现
   - 讲清：为什么接口定义能力、抽象类放模板流程、如何扩展新渠道不改旧代码（OCP）。
-

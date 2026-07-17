@@ -1,7 +1,11 @@
 package learning.foundation.oop.entity;
 
 import java.time.Instant;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * 用户实体（RBAC 练习）。
@@ -9,11 +13,13 @@ import java.util.Objects;
 public final class User extends BaseEntity {
     private final String username;
     private final String displayName;
+    private final Set<Role> roles;
 
     private User(Builder builder) {
         super(builder.id, builder.createTime, builder.updateTime, builder.deleted);
-        this.username = Objects.requireNonNull(builder.username, "username must not be null");
-        this.displayName = Objects.requireNonNull(builder.displayName, "displayName must not be null");
+        this.username = requireText(builder.username, "username");
+        this.displayName = requireText(builder.displayName, "displayName");
+        this.roles = immutableRoles(builder.roles);
     }
 
     /**
@@ -28,6 +34,45 @@ public final class User extends BaseEntity {
      */
     public String getDisplayName() {
         return displayName;
+    }
+
+    /**
+     * @return 用户拥有的角色集合（只读）
+     */
+    public Set<Role> getRoles() {
+        return roles;
+    }
+
+    /**
+     * 判断用户是否拥有指定角色名。
+     *
+     * @param roleName 角色名
+     * @return 是否拥有
+     */
+    public boolean hasRole(String roleName) {
+        String expectedName = requireText(roleName, "roleName");
+        for (Role role : roles) {
+            if (role.getName().equals(expectedName)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 判断用户是否通过角色间接拥有指定权限。
+     *
+     * @param permissionCode 权限码
+     * @return 是否拥有
+     */
+    public boolean hasPermission(String permissionCode) {
+        String expectedCode = requireText(permissionCode, "permissionCode");
+        for (Role role : roles) {
+            if (role.hasPermission(expectedCode)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -47,6 +92,7 @@ public final class User extends BaseEntity {
         private boolean deleted;
         private String username;
         private String displayName;
+        private final Set<Role> roles = new LinkedHashSet<>();
 
         private Builder() {}
 
@@ -105,6 +151,29 @@ public final class User extends BaseEntity {
         }
 
         /**
+         * 批量设置角色集合。Builder 内部会做去重与防御性拷贝。
+         *
+         * @param roles 角色集合
+         * @return builder
+         */
+        public Builder roles(Collection<Role> roles) {
+            Objects.requireNonNull(roles, "roles must not be null");
+            roles.forEach(this::addRole);
+            return this;
+        }
+
+        /**
+         * 添加单个角色。
+         *
+         * @param role 角色
+         * @return builder
+         */
+        public Builder addRole(Role role) {
+            this.roles.add(Objects.requireNonNull(role, "role must not be null"));
+            return this;
+        }
+
+        /**
          * 构建用户。
          *
          * @return user
@@ -115,5 +184,18 @@ public final class User extends BaseEntity {
             return new User(this);
         }
     }
-}
 
+    private static Set<Role> immutableRoles(Set<Role> roles) {
+        return Collections.unmodifiableSet(new LinkedHashSet<>(roles));
+    }
+
+    @Override
+    public String toString() {
+        return "User{" +
+                baseSummary() +
+                ", username='" + username + '\'' +
+                ", displayName='" + displayName + '\'' +
+                ", rolesCount=" + roles.size() +
+                '}';
+    }
+}
