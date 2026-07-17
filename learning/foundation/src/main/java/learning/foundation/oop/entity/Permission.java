@@ -12,8 +12,8 @@ public final class Permission extends BaseEntity {
 
     private Permission(Builder builder) {
         super(builder.id, builder.createTime, builder.updateTime, builder.deleted);
-        this.code = Objects.requireNonNull(builder.code, "code must not be null");
-        this.description = Objects.requireNonNull(builder.description, "description must not be null");
+        this.code = requireText(builder.code, "code");
+        this.description = requireText(builder.description, "description");
     }
 
     /**
@@ -113,5 +113,13 @@ public final class Permission extends BaseEntity {
             return new Permission(this);
         }
     }
-}
 
+    @Override
+    public String toString() {
+        return "Permission{" +
+                baseSummary() +
+                ", code='" + code + '\'' +
+                ", description='" + description + '\'' +
+                '}';
+    }
+}
