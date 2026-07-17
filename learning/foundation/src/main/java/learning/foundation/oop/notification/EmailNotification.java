@@ -1,7 +1,6 @@
 package learning.foundation.oop.notification;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -33,7 +32,6 @@ public final class EmailNotification extends AbstractNotification {
      * @return 已发送记录（只读视图）
      */
     public List<String> sentEvents() {
-        return Collections.unmodifiableList(sent);
+        return List.copyOf(sent);
     }
 }
-
